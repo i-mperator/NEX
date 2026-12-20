@@ -1,14 +1,30 @@
-# NEX
+# ![NEX](docs/images/aurora.webp)
 
-NEX is an experimental statically typed programming language. Its compiler runs on Node.js and emits C11, object files through a C compiler, WebAssembly and Linux x86-64 executables for a restricted raster profile.
+<p align="center">
+  <strong>NEX is an experimental statically typed language with a Node.js compiler.</strong><br>
+  A function can compute a square root, color a pixel or choose the next chord.
+</p>
 
-A small NEX program can also run inside [NEXUS OS](https://github.com/i-mperator/NEXUS-OS). The OS has its own guest compiler. This repository builds and tests independently of the OS.
+<p align="center">
+  <a href="#run-your-first-program"><strong>Quick&nbsp;start</strong></a> &nbsp;·&nbsp;
+  <a href="docs/NEX.md">Language</a> &nbsp;·&nbsp;
+  <a href="docs/architecture.md">Compiler</a> &nbsp;·&nbsp;
+  <a href="docs/sdk.md">SDK</a> &nbsp;·&nbsp;
+  <a href="https://github.com/i-mperator/NEXUS-OS">NEXUS&nbsp;OS&nbsp;↗</a>
+</p>
+
+<p align="center">
+  <a href="examples/eclipse.nex"><img src="docs/images/eclipse.png" width="49%" alt="Eclipse, an orange solar corona drawn over a forest by the pixel function"></a>
+  <a href="examples/orbit.nex"><img src="docs/images/orbit.svg" width="49%" alt="Orbit, the first 16 steps of the eight-note score at 104 BPM"></a>
+  <br>
+  <sub><a href="examples/eclipse.nex">Eclipse</a> draws a 320 × 192 landscape. <a href="examples/orbit.nex">Orbit</a> opens with G4 and G3. Select either preview to read its source.</sub>
+</p>
 
 ## Run your first program
 
-On Linux x86-64, use Node.js 22 or 24. Save the repository layout intact and run the commands below from its root. The CLI uses Node built-ins and needs no npm installation.
+Use **Node.js 22 or 24** on Linux x86-64. From the project root you can compile to WebAssembly without installing npm packages or building the OS.
 
-[examples/root.nex](examples/root.nex) imports an integer square root from the bundled library.
+[`examples/root.nex`](examples/root.nex) imports the integer square root function from the standard library.
 
 ```nex
 use "@math.nex";
@@ -20,17 +36,56 @@ fn run(n:u32)->u32 {
 
 ```sh
 mkdir -p build
-./nexc examples/root.nex -o build/root.wasm
-node -e 'const fs=require("node:fs")
-const m=new WebAssembly.Module(fs.readFileSync("build/root.wasm"))
-console.log(new WebAssembly.Instance(m).exports.run(1764))'
+./nexc examples/root.nex \
+  -o build/root.wasm
+
+node <<'JS'
+const fs = require('node:fs')
+const code = fs.readFileSync(
+  'build/root.wasm'
+)
+WebAssembly.instantiate(code)
+  .then(({instance: app}) => {
+    const {run} = app.exports
+    console.log(run(1764))
+  })
+JS
 ```
 
-The result is `42`. Try `1763` to get `41`. The [integration guide](docs/integration.md) shows how the same source is checked in a QEMU guest.
+You should see **`42`**. Try `1763` to get `41`. The [guest walkthrough](docs/integration.md#shared-examples) runs the same source through the independent compiler inside NEXUS OS.
+
+## Draw Eclipse and hear Orbit
+
+Both previews come from the examples in this repository. [`pixel(x, y)`](examples/eclipse.nex) returns a palette index. [`score(t)`](examples/orbit.nex) returns a bit mask that selects notes for one sixteenth of a bar.
+
+```sh
+mkdir -p build
+./nexc examples/eclipse.nex \
+  -o build/eclipse.elf
+./build/eclipse.elf \
+  > build/eclipse.ppm
+./nexc examples/orbit.nex \
+  -o build/orbit.wav 104
+```
+
+Open `build/eclipse.ppm` in a PPM viewer and play `build/orbit.wav` in an audio player. To change the opening chord, edit the first `return 0x90;` in `orbit.nex` to `return 0x91;`. Render to a **new filename** to hear E5 join the two Gs.
+
+The two repositories also share a [landscape drawn in NEX](docs/images/horizon.nex). Compile it in place of `eclipse.nex` to see both the sun and moon views used in the links at the bottom of these pages.
+
+## More ways to run NEX
+
+| Try | Run from the repository root |
+| --- | --- |
+| [Emit C11](examples/fib.nex) | `./nexc examples/fib.nex -o build/fib.c` |
+| Build an object file | `./nexc examples/fib.nex -o build/fib.o` |
+| [Filter text](examples/caps.nex) | `./nexc examples/caps.nex --filter examples/fib.nex` |
+| Pair [ask](examples/ask.nex) and [reply](examples/reply.nex) | `./nexc examples/ask.nex --pair examples/reply.nex 7 11` |
+
+The pair prints `left = 60` and `right = 49`. The sender passes `7 × 7` through a word channel. The receiver adds `11` and sends the sum back. See [runtime profiles and standard modules](docs/profiles.md) for entry points and limits.
 
 ## Build and test
 
-For the native examples and complete local suite, install GNU Make, GCC with C11 and UndefinedBehaviorSanitizer support, and Python 3. See [installation and examples](docs/getting-started.md) for the Ubuntu setup.
+For the complete suite, install GNU Make, GCC with C11 and UndefinedBehaviorSanitizer support, and Python 3.10 or later. The [setup guide](docs/getting-started.md) includes Ubuntu commands.
 
 ```sh
 make -j1 all
@@ -38,31 +93,20 @@ make -j1 test
 make -j1 sdk
 ```
 
-The first target builds the sample outputs. The test target runs the compiler and profile tests serially and exercises an extracted SDK. The last command writes `build/nex-sdk.zip` for local use.
+These targets build the examples, run the compiler and profile tests serially, test an extracted SDK and write `build/nex-sdk.zip`. The [SDK manifest](sdk.json) identifies the compiler, modules and media code shared with [NEXUS OS](https://github.com/i-mperator/NEXUS-OS).
 
-## What can I build?
+## Scope
 
-| Input | Command | Result |
-|---|---|---|
-| [Fibonacci](examples/fib.nex) | `./nexc examples/fib.nex -o build/fib.c` | C11 source with the function `nex_fib` |
-| [Raster program](examples/lens.nex) | `./nexc examples/lens.nex -o build/lens.elf` | A Linux x86-64 executable that writes a P6 image |
-| [Text filter](examples/caps.nex) | `./nexc examples/caps.nex --filter examples/fib.nex` | Transformed bytes on standard output |
-| [Two programs](examples/ask.nex) | `./nexc examples/ask.nex --pair examples/reply.nex 7 11` | Paired execution over a word channel |
-| [Score](examples/polar.nex) | `./nexc examples/polar.nex -o build/north.wav` | A stereo WAV file rendered offline |
+NEX is in pre-release development. Syntax, the SDK and profile interfaces can change. General programs target C11 or WebAssembly within their host interfaces. The Linux x86-64 ELF emitter accepts the restricted raster profile. The language uses fixed-width integers, buffers and a bounded module graph. There is no general package manager. Some diagnostics are in Russian.
 
-## Status and limits
+Only run trusted programs. Successful compilation does not guarantee termination or safe native execution.
 
-NEX is in pre-release development. Syntax, the SDK and profile interfaces can change. Support is centered on Linux x86-64. The ELF path accepts checked pixel functions. Other programs can use the C11 and Wasm paths subject to their host interfaces. The language has fixed-width integer and buffer operations, a bounded module graph and no general-purpose package manager. Some diagnostics are in Russian.
+## Explore the project
 
-Only run trusted programs. Compiling a source file does not establish that it will terminate or that a native executable is safe to run.
+- **Learn** · [Setup and examples](docs/getting-started.md) · [Language reference](docs/NEX.md) · [Profiles and library](docs/profiles.md)
+- **Build** · [Compiler architecture](docs/architecture.md) · [SDK guide](docs/sdk.md) · [OS integration](docs/integration.md)
+- **Develop** · [Developer guide](docs/development.md) · [Contributing](CONTRIBUTING.md) · [Release process](docs/releases.md) · [Changelog](CHANGELOG.md)
 
-## Documentation
+[Security](SECURITY.md) · [Code of conduct](CODE_OF_CONDUCT.md) · [Apache 2.0](LICENSE) · [Third-party notices](THIRD_PARTY.md)
 
-- [Installation and usage](docs/getting-started.md) includes the host commands and output formats.
-- [Language reference](docs/NEX.md) describes the grammar, types, records, expressions and modules.
-- [Profiles and standard library](docs/profiles.md) covers buffers, filters, scenes, pairs and media.
-- [Compiler architecture](docs/architecture.md) follows the source through both portable backends and the raster emitter.
-- [SDK usage](docs/sdk.md) and [OS integration](docs/integration.md) describe the distribution boundary.
-- [Developer guide](docs/development.md) and [release process](docs/releases.md) explain testing and version changes.
-
-See [Contributing](CONTRIBUTING.md), [Security](SECURITY.md), [Code of Conduct](CODE_OF_CONDUCT.md) and [Changelog](CHANGELOG.md). The repository includes the [Apache License 2.0](LICENSE). See [dependencies and distribution](THIRD_PARTY.md) for host tool notices.
+[![Compile inside NEXUS OS](docs/images/desktop.webp)](https://github.com/i-mperator/NEXUS-OS#compile-inside-the-guest)

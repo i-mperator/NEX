@@ -1,0 +1,51 @@
+// Two 320 x 96 landscapes in the NEX raster palette.
+// The README links use rows 32..69 from each view, behind the lettering.
+fn squared(x:u32)->u32 { return x*x; }
+
+fn noise(x:u32, seed:u32)->u32 {
+    let v:u32 = x*11731 + seed*2303;
+    return ((v ^ (v>>13))*1274126177)>>16;
+}
+
+fn ridge(x:u32, seed:u32, h:u32)->u32 {
+    let i:u32 = x/12;
+    let u:u32 = x%12;
+    return h + ((noise(i,seed)%8)*(12-u) + (noise(i+1,seed)%8)*u)/12;
+}
+
+fn pixel(x:u32, y:u32)->u32 {
+    let moon:u32 = y/96;
+    let v:u32 = y%96;
+    let a:u32 = x-243;
+    let b:u32 = v-47;
+    let d:u32 = squared(a)+squared(b);
+    let star:u32 = noise(x,y);
+    let mist:u32 = x*x/512;
+
+    // The light narrows toward the opposite shore.
+    if v>=61 {
+        if squared(a) > squared(96-v)*9 { return 2; }
+        let ripple:u32 = noise(x/4,y+11);
+        if squared(a)<ripple%521 && (ripple%8)>2 {
+            if moon==0 { return 182+ripple%53; }
+            return 65+ripple%50;
+        }
+        return 11+ripple%22;
+    }
+
+    if v>=ridge(x,12+moon,53) { return 5; }
+    if v>=ridge(x,44+moon,50) { return 8+mist/12; }
+    if v>=ridge(x,23+moon,47) { return 12+mist/9; }
+
+    if d<33 {
+        if moon==1 && squared(a+2)+squared(b+2)<28 { return 12; }
+        if moon==1 { return 126; }
+        return 254-v/3;
+    }
+    if d<389+star%212 {
+        if moon==1 { return 36+(601-d)/15+star%5; }
+        return 132+(601-d)/8+star%5;
+    }
+    if star%165==3 { return 76+star%44; }
+    return 3+v/10+mist*v/240+star%2;
+}
