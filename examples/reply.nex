@@ -1,0 +1,6 @@
+// Прими запрос, прибавь свой аргумент и отправь сумму.
+fn reply(y:u32)->u32 {
+    let v:u32=recv_or(0);
+    if send(v+y) {return v;}
+    return 0;
+}

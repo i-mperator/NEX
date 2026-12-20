@@ -1,0 +1,17 @@
+{
+  "source": "Reference C mixer, 400 blocks of 960 stereo samples, each prefixed by a 32-bit light mask",
+  "profiles": {
+    "orbit": {
+      "sha256": "539925d0536f98a4b75c59341fbd4b33b04a5fe5205e161c584fece33b232fcc"
+    },
+    "strings": {
+      "sha256": "ed201abd43a7d559386f67fa7a82749eb79f6b5dec39a3361a0a590d76fd629a"
+    },
+    "full": {
+      "sha256": "b3822cbe6fc655cd2b14040bc007af27cc77d38b77edba85e906bd73cb832502"
+    },
+    "rest": {
+      "sha256": "d3d88d6eae338741aa8a5f31f5ea886b755a9f62e4eefc0ebff3e10724a80399"
+    }
+  }
+}

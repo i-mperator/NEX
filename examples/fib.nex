@@ -1,0 +1,11 @@
+fn fib(n: u32) -> u32 {
+    let a: u32 = 0;
+    let b: u32 = 1;
+    while n > 0 {
+        let next: u32 = a + b;
+        a = b;
+        b = next;
+        n = n - 1;
+    }
+    return a;
+}

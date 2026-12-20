@@ -1,0 +1,40 @@
+// Затмение. Палитра от ночного неба до огненного венца.
+fn noise(a:u32,b:u32) -> u32 {
+    let v:u32 = a*1973 + b*9277;
+    return ((v ^ (v >> 13))*1274126177) >> 8;
+}
+
+fn ridge(x:u32,n:u32,h:u32) -> u32 {
+    let i:u32 = x >> 5;
+    let u:u32 = x & 31;
+    return ((noise(i,n)%41)*(32-u)+(noise(i+1,n)%41)*u)/32+h;
+}
+
+fn square(x:u32) -> u32 { return x*x; }
+
+fn pixel(x:u32,y:u32) -> u32 {
+    let grain:u32 = noise(x,y);
+    let star:u32 = grain%512;
+    let r:u32 = square(x-164)+square(y-77);
+    let e:u32 = square(x-159)+square(y-74);
+    let hill:u32 = ridge(x,81,149);
+    let pine:u32 = noise(x/5,20)%15;
+    if y+grain%4 > hill { return 1+grain%4; }
+    if y <= hill && y+pine >= hill && square(x%5-2)*3 <= y+pine-hill {
+        return 2;
+    }
+    if y+grain%3 > ridge(x,71,133) { return 12+grain%5; }
+    if y+grain%2 > ridge(x,33,116) { return 31+grain%6; }
+    if e < 1700 { return 3+e/320+grain%4; }
+    if r < 1680 { return 246+grain%10; }
+    if r < 2110 { return 178+(2110-r)/7+grain%16; }
+
+    let d:u32 = square(x-175);
+    if y+grain%40 > 105+d/180 || r+grain%2300 < 4230 {
+        let heat:u32 = y/2+grain%15;
+        if r < 4230 { return 137+heat/2+(4230-r)/60; }
+        return 130+heat/2;
+    }
+    if star < 2 { return 98+grain%29; }
+    return 5+square(y)/490+grain%6;
+}

@@ -1,0 +1,55 @@
+use "@canvas.nex";
+// Отрезок по Брезенхему, включая оба конца. До 8193 шагов.
+fn line(p:buf,x:i32,y:i32,x1:i32,y1:i32,c:u32)->u32 {
+    if magnitude(x)>4096 || magnitude(y)>4096 ||
+       magnitude(x1)>4096 || magnitude(y1)>4096 {return 0;}
+    let dx:i32=i32(magnitude(x1-x));
+    let dy:i32=-i32(magnitude(y1-y));
+    let sx:i32=-1;
+    let sy:i32=-1;
+    if x<x1 {sx=1;}
+    if y<y1 {sy=1;}
+    let d:i32=dx+dy;
+    let count:u32=0;
+    while true {
+        count=count+dot(p,x,y,c);
+        if x==x1 && y==y1 {break;}
+        let e:i32=2*d;
+        if e>=dy {d=d+dy;x=x+sx;}
+        if e<=dx {d=d+dx;y=y+sy;}
+    }
+    return count;
+}
+
+// Диск с центром в (x,y). Радиус 0–255.
+fn disc(p:buf,x:i32,y:i32,r:i32,c:u32)->u32 {
+    if u32(r)>255 || x< -r || x>=160+r || y< -r || y>=96+r {return 0;}
+    let count:u32=0;
+    let row:i32=max_i(0,y-r);
+    let last:i32=min_i(95,y+r);
+    while row<=last {
+        let d:i32=row-y;
+        let w:i32=i32(isqrt(u32(r*r-d*d)));
+        count=count+rect(p,x-w,row,2*w+1,1,c);
+        row=row+1;
+    }
+    return count;
+}
+
+// Контур окружности. Толщина один пиксель.
+fn ring(p:buf,x:i32,y:i32,r:i32,c:u32)->u32 {
+    if r==0 {return dot(p,x,y,c);}
+    if u32(r)>255 || x< -r || x>=160+r || y< -r || y>=96+r {return 0;}
+    let u:i32=-r;
+    let v:i32=0;
+    let d:i32=2-2*r;
+    let count:u32=0;
+    while u<0 {
+        count=count+dot(p,x-u,y+v,c)+dot(p,x-v,y-u,c)
+                   +dot(p,x+u,y-v,c)+dot(p,x+v,y+u,c);
+        let old:i32=d;
+        if old<=v {v=v+1;d=d+2*v+1;}
+        if old>u || d>v {u=u+1;d=d+2*u+1;}
+    }
+    return count;
+}

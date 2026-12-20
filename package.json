@@ -1,0 +1,14 @@
+{
+  "name": "nex",
+  "version": "0.3.0-dev.0",
+  "private": true,
+  "description": "Experimental NEX compiler for C11, WebAssembly and Linux x86-64 raster programs",
+  "type": "module",
+  "license": "Apache-2.0",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "build": "make all",
+    "test": "make test",
+    "sdk": "make sdk"
+  }
+}

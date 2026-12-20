@@ -1,0 +1,17 @@
+// Preserve indentation. Remove trailing spaces and tabs. CRLF and CR become LF.
+fn filter(src:buf, n:u32, out:buf) -> u32 {
+    let used:u32=0;
+    let end:u32=0;
+    for i in 0..n {
+        let c:u32=read(src,i);
+        if c=='\n' && i!=0 && read(src,i-1)=='\r' {continue;}
+        if c=='\n' || c=='\r' {
+            used=end;
+            c='\n';
+        }
+        write(out,used,c);
+        used=used+1;
+        if c!=' ' && c!='\t' {end=used;}
+    }
+    return end;
+}

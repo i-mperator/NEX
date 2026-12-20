@@ -1,0 +1,60 @@
+name: Bug report
+description: Report a reproducible problem in NEX.
+title: "[Bug] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        For sensitive reports use [the security policy](https://github.com/i-mperator/NEX/blob/main/SECURITY.md).
+        Do not include private data, credentials or confidential source code.
+  - type: dropdown
+    id: component
+    attributes:
+      label: Area
+      options:
+        - Parsing or types
+        - Modules or standard library
+        - C11 or native object
+        - WebAssembly
+        - Linux raster ELF
+        - Filters or pairs
+        - Audio or animation
+        - SDK package
+        - Documentation
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: revision
+    attributes:
+      label: NEX revision or SDK manifest digest
+      description: Include the exact version or commit when available.
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: List the host OS, CPU architecture, Node.js version and relevant C compiler version.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Minimal reproduction
+      description: Provide a small NEX program and the exact compiler invocation.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual result
+      description: Include only the relevant part of any diagnostic and redact personal paths.
+    validations:
+      required: true

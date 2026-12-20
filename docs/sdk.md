@@ -1,0 +1,19 @@
+# NEX SDK
+
+This is the host compiler and its portable inputs. On Linux x86-64 use Node.js 22 or 24, including the built-in WebAssembly runtime. Generating an object file also requires GCC or a compatible C11 compiler.
+
+From the extracted `nex-sdk` directory, run the following commands. Use `node nexc` if the ZIP extractor discarded the executable bit.
+
+```sh
+node nexc examples/root.nex -o root.wasm
+node -e 'const fs=require("node:fs"), m=new WebAssembly.Module(fs.readFileSync("root.wasm"))
+console.log(new WebAssembly.Instance(m).exports.run(1764))'
+```
+
+The result is `42`. This example imports `@math.nex` from the standard modules next to the compiler. Keep the directory layout intact.
+
+Use `node nexc examples/fib.nex -o fib.c` for C11. On Linux x86-64, `node nexc examples/lens.nex -o lens.elf` creates a raster program. Running `./lens.elf > lens.ppm` produces a 320 × 192 RGB image. Only execute programs from trusted sources.
+
+The SDK includes the CLI, portable profiles, standard modules, examples, comparison fixtures, package metadata and license. The full source checkout provides the development Makefile and tests. The SHA-256 of `sdk.json` identifies this SDK for consumers. Point the NEXUS OS build variable `NEX_ROOT` at this directory to use a verified copy.
+
+The development interface can change. Check the consuming project's lock before updating. See `LICENSE` for the terms of this package.

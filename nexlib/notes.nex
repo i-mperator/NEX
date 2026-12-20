@@ -1,0 +1,19 @@
+// Строки F8 сверху вниз. Ноты можно объединять через |.
+const E5:u32=1;
+const D5:u32=2;
+const B4:u32=4;
+const A4:u32=8;
+const G4:u32=16;
+const E4:u32=32;
+const D4:u32=64;
+const G3:u32=128;
+fn beat(music:u32)->u32 {return (music>>24)&15;}
+fn level(music:u32,row:u32)->u32 {
+    if row>=8 {return 0;}
+    return (music>>(3*row))&7;
+}
+// Клавиши 1–8 идут от самой низкой ноты к самой высокой.
+fn note_key(k:u32)->u32 {
+    if (k&0x02000000)==0 {return 0;}
+    return G3>>((k>>26)&7);
+}

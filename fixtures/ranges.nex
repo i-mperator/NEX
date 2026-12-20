@@ -1,0 +1,18 @@
+fn record(p:buf,x:u32)->u32 {write(p,0,read(p,0)*10+x);return x;}
+fn filter(p:buf,n:u32,q:buf)->u32 {
+    copy(q,0,p,0,n);
+    for i in 0..512 {
+        let j:u32=i*3571%7000;
+        let k:u32=j+i*113%415;
+        let len:u32=i*4177%749;
+        if i%3==0 {fill(q,j,len,i*853+3);}
+        else if i%3==1 {copy(q,k,q,j,len);}
+        else {copy(q,j,q,k,len);}
+    }
+    copy(q,n,q,n,0);
+    copy(q,0,q,0,n);
+    fill(q,n,0,1);
+    write(q,0,0);
+    fill(q,record(q,1)+1,record(q,2)+3,div_or(put(q,1,"A")*9,record(q,3),0));
+    return n;
+}

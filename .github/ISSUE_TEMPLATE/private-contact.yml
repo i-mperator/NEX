@@ -1,0 +1,16 @@
+name: Request a private contact
+description: Ask the maintainer how to start a private conversation. Share no details here.
+title: "Private contact request"
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Treat this issue as public. Keep the title unchanged and do not provide any details.
+        For software security reports, use the [Security tab](https://github.com/i-mperator/NEX/security) first if the reporting option is available.
+  - type: checkboxes
+    id: request
+    attributes:
+      label: Contact request
+      options:
+        - label: Please provide a private way to contact a maintainer.
+          required: true

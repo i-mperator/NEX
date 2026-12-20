@@ -1,0 +1,15 @@
+cff-version: "1.2.0"
+message: "If you use NEX in a publication, please cite this software and identify the revision you used."
+type: software
+title: "NEX"
+authors:
+  - name: "i-mperator"
+    website: "https://github.com/i-mperator"
+repository-code: "https://github.com/i-mperator/NEX"
+license: Apache-2.0
+abstract: "An experimental statically typed programming language with a Node.js host compiler, C11 and WebAssembly emitters, a Linux x86-64 raster target and a portable standard library."
+keywords:
+  - programming-language
+  - compiler
+  - webassembly
+  - c11

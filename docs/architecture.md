@@ -1,0 +1,35 @@
+# Compiler architecture
+
+The compiler is a set of ECMAScript modules. The CLI accepts source paths, gathers dependencies and selects an emitter or runtime by the requested output. The host can compile ordinary functions without an OS image or emulator.
+
+```mermaid
+flowchart LR
+  Source[".nex entry + dependencies"] --> Resolver["Project resolver"]
+  Resolver --> Front["Typed front end"]
+  Front --> C["C11 emitter"]
+  C --> Obj["C compiler → object"]
+  Front --> Wasm["Wasm emitter"]
+  Wasm --> Runtime["Profiles and host calls"]
+  Front --> Raster["Raster validation"]
+  Raster --> Linux["x86-64 Linux ELF"]
+```
+
+## Reading the code
+
+1. [nexc](../nexc) chooses a profile. [tools/project.mjs](../tools/project.mjs) bounds dependency reads and keeps standard modules relative to the installed compiler.
+2. [core/project.mjs](../core/project.mjs) resolves import order, detects cycles and retains source locations. The resolver accepts an injected loader to support non-filesystem consumers.
+3. [core/frontend.mjs](../core/frontend.mjs) parses declarations and statements, checks types and expression rules, and handles reachability of imported functions. Errors can include the source module and location.
+4. [core/emit.mjs](../core/emit.mjs) lowers the typed functions to C11 or Wasm. Native symbols use a `nex_` prefix. In Wasm, scalar values use `i32`. A `buf` is a byte offset. The module exports linear memory as `$memory` when applicable.
+5. [core/raster.mjs](../core/raster.mjs) validates the bounded graphics profile. [core/elf.mjs](../core/elf.mjs) directly encodes a Linux x86-64 executable. [tests/raster.mjs](../tests/raster.mjs) compares the P6 payload to Wasm results expanded through the palette.
+
+## Runtime boundaries
+
+The C API uses `uint32_t`, `int32_t`, `_Bool` and byte pointers. A native caller provides correct memory and host services. The Wasm emitter imports used host functions under `nexus`. The filter and interactive wrappers instantiate their own modules with profile-specific buffer limits. The pair runtime places blocking channel operations in separate workers. See [profiles](profiles.md) for entry points.
+
+The audio tool produces a score in a separate process and instantiates the fixed mixer source in Wasm for playback. The same source compiles to C for the OS. Graphics and audio tests compare concrete bytes. Measurement data about a developer machine is unnecessary for these checks.
+
+## SDK boundary
+
+[tools/sdk.py](../tools/sdk.py) enumerates allowed files by role, records each size and digest in [sdk.json](../sdk.json) and emits an archive with fixed entry metadata. Consumers can verify the manifest without executing the compiler. See [integration](integration.md) for the version policy.
+
+The independent guest compiler belongs to [NEXUS OS](https://github.com/i-mperator/NEXUS-OS). It targets the guest loader and system calls. The portable contract consists of source files, language semantics, documented profiles, data formats and test vectors. Sharing this contract does not make the executable formats interchangeable.

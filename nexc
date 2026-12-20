@@ -1,0 +1,50 @@
+#!/usr/bin/env node
+import { readFileSync, writeFileSync } from 'node:fs'
+import { spawnSync } from 'node:child_process'
+import { rasterTree } from './core/raster.mjs'
+import { emitRasterELF } from './core/elf.mjs'
+import { filterProgram } from './core/filter.mjs'
+import { parse } from './core/frontend.mjs'
+import { readProject } from './tools/project.mjs'
+import { emitC, emitWasm } from './core/emit.mjs'
+
+const [input, flag, output, ...extra] = process.argv.slice(2)
+try {
+  if (input?.endsWith('.nxa') && flag==='-o' && output?.endsWith('.gif') && extra.length<=1) {
+    const {animationGif}=await import('./core/animation.mjs')
+    writeFileSync(output,animationGif(readFileSync(input),Number(extra[0]??104)),{flag:'wx'})
+  } else if (input && flag==='-o' && (output?.endsWith('.nxm') || output?.endsWith('.wav')) && extra.length<=1) {
+    const {exportScore}=await import('./tools/music.mjs')
+    exportScore(input,output,extra[0])
+  } else if (input && flag==='--filter' && output && extra.length<=1) {
+    const run=filterProgram(readProject(input))
+    process.stdout.write(run(readFileSync(output),extra.length?Number(extra[0]):0))
+  } else if (input && flag==='--pair' && output && extra.length<=2) {
+    const {runPair}=await import('./core/pair.mjs')
+    if (extra.some(s=>!/^[-+]?\d+$/.test(s))) throw Error('expected decimal arguments')
+    const [x=0,y=0]=extra.map(Number)
+    const pair=await runPair(readProject(input),readProject(output),{x,y})
+    console.log('left =',pair.left.value)
+    console.log('right =',pair.right.value)
+    console.log('sent',pair.left.sent,'/',pair.right.sent)
+    if (pair.mismatch) console.log('channel mismatch')
+  } else compile()
+} catch (e) {
+  console.error(`${input ?? 'nexc'}:${e.message}`)
+  process.exitCode = 1
+}
+function compile() {
+  if (!input || flag !== '-o' || !output || extra.length)
+    throw Error('usage: ./nexc program.nex -o out.c|out.o|out.wasm|out.elf or -o track.nxm|track.wav [BPM] or art.nxa -o out.gif [BPM] or --filter FILE [number] or --pair OTHER [x [y]]')
+  const source = readProject(input)
+  const tree = output.endsWith('.elf') ? rasterTree(source) : parse(source)
+  if (output.endsWith('.elf')) writeFileSync(output,emitRasterELF(tree),{mode:0o755})
+  else if (output.endsWith('.wasm')) writeFileSync(output,emitWasm(tree))
+  else if (output.endsWith('.c')) writeFileSync(output,emitC(tree))
+  else if (output.endsWith('.o')) {
+    const result = spawnSync(process.env.CC || 'gcc', ['-std=c11','-O3','-x','c','-c','-','-o',output],
+      {input:emitC(tree), stdio:['pipe','inherit','inherit']})
+    if (result.error) throw result.error
+    process.exitCode = result.status ?? 1
+  } else throw Error('unsupported output extension')
+}

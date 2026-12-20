@@ -1,0 +1,40 @@
+// The input is UTF-8. Report logical lines, words, code points and bytes.
+fn digits(p:buf, start:u32, n:u32) -> u32 {
+    let end:u32=start;
+    while true {
+        write(p,end,'0'+n%10);
+        end=end+1;
+        n=n/10;
+        if n==0 {break;}
+    }
+    for i in 0..(end-start)/2 {
+        let v:u32=read(p,start+i);
+        write(p,start+i,read(p,end-1-i));
+        write(p,end-1-i,v);
+    }
+    return end;
+}
+
+fn filter(src:buf, n:u32, out:buf) -> u32 {
+    let lines:u32=0;
+    let words:u32=0;
+    let chars:u32=0;
+    let blank:bool=true;
+    let prev:u32=0;
+    for i in 0..n {
+        let c:u32=read(src,i);
+        if (c&192)!=128 {chars=chars+1;}
+        if c=='\r' || c=='\n' && prev!='\r' {lines=lines+1;}
+        if c==' ' || c>=9 && c<=13 {blank=true;}
+        else if blank {
+            words=words+1;
+            blank=false;
+        }
+        prev=c;
+    }
+    if n!=0 && prev!='\n' && prev!='\r' {lines=lines+1;}
+    let j:u32=digits(out,put(out,0,"Строк "),lines);
+    j=digits(out,put(out,j,"   Слов "),words);
+    j=digits(out,put(out,j,"   Знаков "),chars);
+    return digits(out,put(out,j,"   Байт "),n);
+}

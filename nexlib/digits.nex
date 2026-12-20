@@ -1,0 +1,33 @@
+use "@canvas.nex";
+// Цифры размером 3 × 5. Один бит на точку, пара цифр на слово.
+fn digit(p:buf,x:i32,y:i32,v:u32,c:u32)->u32 {
+    if v>=10 || x< -2 || y< -4 || x>=160 || y>=96 {return 0;}
+    let bits:u32=0x749a7b6f;
+    if v>=8 {bits=0x73ef7bef;}
+    else if v>=6 {bits=0x124f7be7;}
+    else if v>=4 {bits=0x73e713ed;}
+    else if v>=2 {bits=0x73cf79cf;}
+    bits=bits>>((v&1)*16);
+    let count:u32=0;
+    for i in 0..15 {
+        if (bits&1)!=0 {count=count+dot(p,x+2-i32(i%3),y+i32(i/3),c);}
+        bits=bits>>1;
+    }
+    return count;
+}
+
+// Беззнаковое число от левого верхнего угла. Возвращает ширину.
+fn number(p:buf,x:i32,y:i32,v:u32,c:u32)->u32 {
+    let n:u32=v;
+    let w:i32=3;
+    while n>=10 {w=w+4;n=n/10;}
+    if x>=160 || x< -w {return u32(w);}
+    x=x+w-3;
+    while true {
+        digit(p,x,y,v%10,c);
+        if v<10 {break;}
+        v=v/10;
+        x=x-4;
+    }
+    return u32(w);
+}

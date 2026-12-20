@@ -1,0 +1,136 @@
+// One expression per document. Values grow in four-byte steps, operators
+// in bytes. At most one more value than pending operators can be live.
+const Limit:u32 = 256;
+const Ops:u32 = (Limit + 1) * 4;
+const End:u32 = 256;
+
+fn number(out:buf, value:i32) -> u32 {
+    let v:u32 = u32(value);
+    let pos:u32 = 0;
+    if value < 0 {
+        pos = put(out, 0, "-");
+        v = 0 - v;
+    }
+    let place:u32 = 1000000000;
+    while place > v && place > 1 {place = place / 10;}
+    while place != 0 {
+        write(out, pos, '0' + div_or(v, place, 0) % 10);
+        pos = pos + 1;
+        place = place / 10;
+    }
+    return pos;
+}
+
+fn digit(c:u32) -> u32 {
+    if c >= '0' && c <= '9' {return c - '0';}
+    if c >= 'A' && c <= 'F' {return c - 'A' + 10;}
+    if c >= 'a' && c <= 'f' {return c - 'a' + 10;}
+    return 16;
+}
+
+fn priority(op:u32) -> u32 {
+    if op == '+' || op == '-' {return 1;}
+    if op == '*' || op == '/' || op == '%' {return 2;}
+    return 0;
+}
+
+fn apply(a:i32, op:u32, b:i32) -> i32 {
+    if op == '+' {return a + b;}
+    if op == '-' {return a - b;}
+    if op == '*' {return a * b;}
+    if op == '/' {return div_or(a, b, 0);}
+    return rem_or(a, b, 0);
+}
+
+fn filter(src:buf, n:u32, out:buf) -> u32 {
+    let i:u32 = 0;
+    let top:u32 = 0;
+    let ops:u32 = 0;
+    let operand:bool = true;
+    let minus:bool = false;
+    while i <= n {
+        let c:u32 = End;
+        if i < n {c = read(src, i);}
+        if c == ' ' || c >= 9 && c <= 13 {
+            i = i + 1;
+            continue;
+        }
+        if operand {
+            if c == '+' || c == '-' {
+                if c == '-' {minus = !minus;}
+                i = i + 1;
+                continue;
+            }
+            if c == '(' {
+                if ops == Limit {return put(out, 0, "Слишком много скобок");}
+                // '[' is an internal marker for a negated group.
+                if minus {c = '[';}
+                write(out, Ops + ops, c);
+                ops = ops + 1;
+                minus = false;
+                i = i + 1;
+                continue;
+            }
+            let base:u32 = 10;
+            if c == '0' && i + 1 < n {
+                let prefix:u32 = read(src, i + 1) | 32;
+                if prefix == 'x' {base = 16;}
+                if prefix == 'b' {base = 2;}
+                if base != 10 {i = i + 2;}
+            }
+            let begin:u32 = i;
+            let v:u32 = 0;
+            while i < n {
+                let d:u32 = digit(read(src, i));
+                if d >= base {break;}
+                if v > div_or(0xffffffff - d, base, 0) {
+                    return put(out, 0, "Число больше 32 бит");
+                }
+                v = v * base + d;
+                i = i + 1;
+            }
+            if begin == i {return put(out, 0, "Нужно число");}
+            if minus {v = 0 - v;}
+            write32(out, top, v);
+            top = top + 4;
+            operand = false;
+            minus = false;
+            continue;
+        }
+
+        let rank:u32 = priority(c);
+        if rank == 0 && c != ')' && c != End {
+            return put(out, 0, "Нужен оператор");
+        }
+        while ops != 0 {
+            let op:u32 = read(out, Ops + ops - 1);
+            if op == '(' || op == '[' || priority(op) < rank {break;}
+            ops = ops - 1;
+            top = top - 4;
+            let b:i32 = i32(read32(out, top));
+            if b == 0 && (op == '/' || op == '%') {
+                return put(out, 0, "Деление на ноль");
+            }
+            let a:i32 = i32(read32(out, top - 4));
+            write32(out, top - 4, u32(apply(a, op, b)));
+        }
+        if c == End {
+            if ops != 0 {return put(out, 0, "Не закрыта скобка");}
+            return number(out, i32(read32(out, 0)));
+        }
+        if c == ')' {
+            if ops == 0 {return put(out, 0, "Лишняя скобка");}
+            ops = ops - 1;
+            if read(out, Ops + ops) == '[' {
+                write32(out, top - 4, 0 - read32(out, top - 4));
+            }
+        } else {
+            if ops == Limit {return put(out, 0, "Слишком много скобок");}
+            write(out, Ops + ops, c);
+            ops = ops + 1;
+            operand = true;
+        }
+        i = i + 1;
+    }
+    return put(out, 0, "Нужно число");
+}

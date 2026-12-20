@@ -1,0 +1,38 @@
+// Север. 76 BPM. Мелодия над долгими открытыми квинтами.
+fn floor_note(bar:u32)->u32 {
+    let a:u32=bar%8;
+    if a==2 || a==3 {return 32;}
+    if a==4 || a==7 {return 64;}
+    return 128;
+}
+fn bell(bar:u32)->u32 {
+    if bar%4==0 {return 4;}
+    if bar%4==1 {return 8;}
+    if bar%4==2 {return 16;}
+    return 2;
+}
+fn score(t:u32)->u32 {
+    let b:u32=t/16;
+    let s:u32=t%16;
+    if b==15 {
+        if s==0 {return 144;}
+        if s==5 {return 8;}
+        if s==9 {return 16;}
+        return 0;
+    }
+    if s==0 {return floor_note(b)|(floor_note(b)>>3);}
+    if s==6 {return bell(b);}
+    if s==10 && b%2==0 {return bell(b+1);}
+    if s==12 && b%2==1 {return floor_note(b)>>2;}
+    if b>=4 && b<14 {
+        if s==3 {return 32;}
+        if s==8 {return floor_note(b)>>1;}
+        if b%3==0 && s==14 {return 4;}
+    }
+    if b>=8 && b<12 {
+        if s==2 {return 2;}
+        if s==9 {return 1;}
+        if s==13 {return bell(b+2);}
+    }
+    return 0;
+}

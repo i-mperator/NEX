@@ -1,0 +1,251 @@
+{
+  "files": {
+    "LICENSE": {
+      "role": "documentation",
+      "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+      "size": 11357
+    },
+    "core/animation.mjs": {
+      "role": "runtime",
+      "sha256": "e4fa4ec55eae6d485fb630fb682a940b63402012b79e8ef45f3f574bffccdc53",
+      "size": 3441
+    },
+    "core/card.mjs": {
+      "role": "runtime",
+      "sha256": "66c034bd46a95a83b5e3b66062d2c630c7551862c0a5bb0f1eaf3d4391e12403",
+      "size": 2099
+    },
+    "core/channel.mjs": {
+      "role": "runtime",
+      "sha256": "433036f41538b580f2485b4c24a40c9ebddd9eedbfea1a7e2a3d8a92ebbddad9",
+      "size": 2103
+    },
+    "core/elf.mjs": {
+      "role": "runtime",
+      "sha256": "5ae73e7ce4f8fd5e2d36bdc0df70452be3593ffcd69c7a8e95ccfb08041de8c9",
+      "size": 6475
+    },
+    "core/emit.mjs": {
+      "role": "runtime",
+      "sha256": "5452945b817af11ae00d453068ef5da7f95466cf4c51abf344b5d9eab8cded29",
+      "size": 18618
+    },
+    "core/filter.mjs": {
+      "role": "runtime",
+      "sha256": "04f3fc9414ebd7460333d7eb019f9907d6ce142deeaff4605751b5424fc88b18",
+      "size": 1304
+    },
+    "core/frontend.mjs": {
+      "role": "runtime",
+      "sha256": "4dd9723191c1585b3338ba3c10fdf4c88855de8869e1b8bce9f2520256b7cc8f",
+      "size": 16966
+    },
+    "core/live.mjs": {
+      "role": "runtime",
+      "sha256": "b4dc7aab89bf0b19199749153d83b4a5f4eaef38a34f3fd2937d9d90d2100011",
+      "size": 1146
+    },
+    "core/music.mjs": {
+      "role": "runtime",
+      "sha256": "db434508cda2acd6b41f7fcf15a4432f96f1017e9dfc4bc3fe477c16d0f039dd",
+      "size": 4777
+    },
+    "core/pair-worker.mjs": {
+      "role": "runtime",
+      "sha256": "2aa9561a1fdf0db884f894a60cadc2eaf46bfd987a322e1d7726f079264c6a18",
+      "size": 492
+    },
+    "core/pair.mjs": {
+      "role": "runtime",
+      "sha256": "cc317e19e5fcbdcd0667c62f40833c71a7dbdc2cd93d52e127c1552bb398a565",
+      "size": 2341
+    },
+    "core/project.mjs": {
+      "role": "runtime",
+      "sha256": "502bf24663a50325a10a58a96724a1e2c35a29906e037dd5026e607f8ee6380d",
+      "size": 2272
+    },
+    "core/raster.mjs": {
+      "role": "runtime",
+      "sha256": "e758047196481e4971f6e4fcc517127b487ead230d31e6ee06caab51709d2244",
+      "size": 2584
+    },
+    "core/score.mjs": {
+      "role": "runtime",
+      "sha256": "d48999695300f39ba910e879323dca8d65520a85d7d8863d9ea552f604c02962",
+      "size": 756
+    },
+    "core/surface.mjs": {
+      "role": "runtime",
+      "sha256": "76ccb7c3152bf7e14eda9249b790d0675eaeaae6d38104c650b2733a0444b844",
+      "size": 2258
+    },
+    "core/tones.mjs": {
+      "role": "runtime",
+      "sha256": "43554a61e16df12180f75f7bd1da37109821de1c8ea2095f1e8f84da0e6cc889",
+      "size": 498
+    },
+    "docs/sdk.md": {
+      "role": "documentation",
+      "sha256": "723e9360e918bfc18ac1123e4ab6dba2313cdca8fa5f54e3f63c485c5fd187cc",
+      "size": 1420
+    },
+    "examples/ask.nex": {
+      "role": "example",
+      "sha256": "33d6a9a1642c92ab47cec08f4cb6edd72ee61c16e48e1139d2e5dee310a96aa0",
+      "size": 155
+    },
+    "examples/calc.nex": {
+      "role": "example",
+      "sha256": "03ad67ebc61809ee001cd451fa0adf90e9a9417caf5c3d166f11ce899a25b5e4",
+      "size": 4373
+    },
+    "examples/caps.nex": {
+      "role": "example",
+      "sha256": "7e2902ad2de82b04e234cc164c137ae2f9b3e1d01dd7290ac785ea8003f72990",
+      "size": 765
+    },
+    "examples/eclipse.nex": {
+      "role": "example",
+      "sha256": "382f297cca7659d2dc86b850cfbd016b5baf98f6f0029f255c1a624cc79970e9",
+      "size": 1343
+    },
+    "examples/fib.nex": {
+      "role": "example",
+      "sha256": "a0d728b9263e0f9f5a21dd423de67f7049b4bc232764aa622f4a7a9b824d32f6",
+      "size": 187
+    },
+    "examples/lens.nex": {
+      "role": "example",
+      "sha256": "2d3f146a7db8798c8a2b1a6ee428da4e93cb20b12c653dee126f557870976fa4",
+      "size": 444
+    },
+    "examples/orbit.nex": {
+      "role": "example",
+      "sha256": "379e3c18c5017c8d2aae007e209a19989c87019dc7b09b6b0e4166abebf55851",
+      "size": 1263
+    },
+    "examples/polar.nex": {
+      "role": "example",
+      "sha256": "d0efa45a8d4ed0cf7fb3a1c25f93d42a09f6a8c54af570f62c16009054f08153",
+      "size": 1000
+    },
+    "examples/rain.nex": {
+      "role": "example",
+      "sha256": "7b7652a5fc392581e866e627f4989df50484f4b8d1fcd2331b111b9ac2d4d198",
+      "size": 847
+    },
+    "examples/reply.nex": {
+      "role": "example",
+      "sha256": "2838fbd9f9d9009484a6c8ada783889459008794a3a360fc1e87a9ccb3ff3d6a",
+      "size": 193
+    },
+    "examples/root.nex": {
+      "role": "example",
+      "sha256": "9f3500c3f0555115872e5e02062ae4bbf9b6d5cfcde65417721b0ee5c8516648",
+      "size": 62
+    },
+    "examples/stats.nex": {
+      "role": "example",
+      "sha256": "1fd354ce981b63523785c50cccb5fe3ab881a5c3ca92b5e65afd9189d08503fc",
+      "size": 1155
+    },
+    "examples/tidy.nex": {
+      "role": "example",
+      "sha256": "71b03c178a64260ecf5532b23ec8b2095cf5f4c56fd5d3cfcaf9bb25a2f9550e",
+      "size": 474
+    },
+    "fixtures/conformance.json": {
+      "role": "fixture",
+      "sha256": "bd2dcb6fa14c927c67dfbd3cc03f22fef2a5743afaf6dbae68ffbc00185830e3",
+      "size": 197
+    },
+    "fixtures/mixer.json": {
+      "role": "fixture",
+      "sha256": "f28c79f433ce5dfd868e4824509d1665faedebe29fa1b621bd7015fa0f6561fc",
+      "size": 548
+    },
+    "fixtures/ranges.nex": {
+      "role": "fixture",
+      "sha256": "44ab444803392a2efabdcc6c94d8535811af2287060a9b60d425ac256c70eafa",
+      "size": 539
+    },
+    "nexc": {
+      "role": "cli",
+      "sha256": "e7b6c469e531bacd9bfa86916f356b74f6c74afcac16ec56827d48afdc4013bb",
+      "size": 2723
+    },
+    "nexlib/canvas.nex": {
+      "role": "library",
+      "sha256": "e4f6b079f3adacfbca6a403e411fd31f6f8a0276cb674342a6acc6792a99d11e",
+      "size": 1088
+    },
+    "nexlib/digits.nex": {
+      "role": "library",
+      "sha256": "9d9bfbdf5662c2ac79eb0865b79a79c7302bc14942b91081f321de9292bbedc9",
+      "size": 1005
+    },
+    "nexlib/input.nex": {
+      "role": "library",
+      "sha256": "289ec8df81e48de2bf95530bc41bf2c6961fed10843b5c0eb0839623b496bf01",
+      "size": 551
+    },
+    "nexlib/math.nex": {
+      "role": "library",
+      "sha256": "23ddc2a2dcdd1a010feec6212ca840421cd5c3583bb48d64346b0a08e49ffcd8",
+      "size": 966
+    },
+    "nexlib/notes.nex": {
+      "role": "library",
+      "sha256": "c31767c9224ce6a73112976fc75c42a804437cc2905979c9ce7df3c52d3e8294",
+      "size": 567
+    },
+    "nexlib/shapes.nex": {
+      "role": "library",
+      "sha256": "c9eddfd588e78834e551bd87ac23b18c7999f9de2bc19c1a23bb53fd383e8790",
+      "size": 1689
+    },
+    "package.json": {
+      "role": "runtime",
+      "sha256": "3a87a3b57acd96c9734749dd0ccc29b7da59063f546977298ae798cc1673d08b",
+      "size": 339
+    },
+    "profiles/dsp.nex": {
+      "role": "profile",
+      "sha256": "bb697a8708857cffb3515defa85d5bbb4c902e332125dde75f74afde9820cc33",
+      "size": 4194
+    },
+    "profiles/raster.mjs": {
+      "role": "profile",
+      "sha256": "b69bb0979cba605d5102f5b00b13490d05e9d92a48c1672894ab0cb618f1be6a",
+      "size": 474
+    },
+    "tools/music.mjs": {
+      "role": "tool",
+      "sha256": "5ff56c9bc938ca68f822609134cf0c9882254415872860e025bd8208abc760a3",
+      "size": 1687
+    },
+    "tools/preview.mjs": {
+      "role": "tool",
+      "sha256": "30388af7259e4189cc6b60a6600089cae082cee55ccc29f6a3756c34241af074",
+      "size": 952
+    },
+    "tools/project.mjs": {
+      "role": "tool",
+      "sha256": "cf667665f643ed072cbdddbdec83da5acd32c2371b6f29ce1f6b7a9909d98d0e",
+      "size": 1360
+    },
+    "tools/synth.mjs": {
+      "role": "tool",
+      "sha256": "810f6de3fca0298a4df71fe7ff34ff07bdedba3bbac57805188b6f3f6dfce902",
+      "size": 232
+    },
+    "tools/track.mjs": {
+      "role": "tool",
+      "sha256": "efd6ee79bfa87c29cb79474b78102af95e546fe6b00ef427fca10e91eb5c55e5",
+      "size": 481
+    }
+  },
+  "schema": 1,
+  "version": "0.3.0-dev.0"
+}

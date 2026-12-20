@@ -1,0 +1,27 @@
+// Uppercase English and Russian UTF-8 letters. Leave all other bytes alone.
+fn filter(src:buf, n:u32, out:buf) -> u32 {
+    let i:u32=0;
+    while i<n {
+        let a:u32=read(src,i);
+        if a>='a' && a<='z' {a=a-32;}
+        else if (a==0xd0 || a==0xd1) && i+1<n {
+            let b:u32=read(src,i+1);
+            if a==0xd0 && b>=0xb0 && b<=0xbf {b=b-32;}
+            else if a==0xd1 && b>=0x80 && b<=0x8f {
+                a=0xd0;
+                b=b+32;
+            } else if a==0xd1 && b==0x91 {
+                a=0xd0;
+                b=0x81;
+            }
+            if b>=0x80 && b<=0xbf {
+                write(out,i,a);
+                a=b;
+                i=i+1;
+            }
+        }
+        write(out,i,a);
+        i=i+1;
+    }
+    return n;
+}

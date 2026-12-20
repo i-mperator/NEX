@@ -1,0 +1,23 @@
+name: Feature request
+description: Propose a change to NEX with a concrete use case.
+title: "[Feature] "
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What are you trying to do?
+      description: Describe the current behavior and the limitation you encountered.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed behavior
+      description: Include a source example, command or expected program result.
+    validations:
+      required: true
+  - type: textarea
+    id: compatibility
+    attributes:
+      label: Compatibility and testing
+      description: Consider existing programs, compiler targets, library users and the NEXUS OS guest. How could we verify the change?

@@ -1,0 +1,136 @@
+// Fixed-point NEXUS mixer. 48 kHz, stereo. The same program serves
+// the kernel and the offline player. Time and note selection live outside.
+struct Mixer {tap:u32, gain:i32}
+struct Voice {phase:u32, rate:u32, age:u32, env:i32, pan:i32}
+struct Sine {value:i16}
+struct Stereo {left:i16, right:i16}
+struct Sum {left:i32, right:i32}
+
+const Tones:u32=16;
+const Echo:u32=14369;
+const Limit:u32=960;
+const First:u32=sizeof(Mixer);
+const Delay:u32=First+Tones*2*sizeof(Voice);
+const Scratch:u32=Delay+Echo*sizeof(Stereo);
+
+fn dsp_size()->u32 {return Scratch+Limit*sizeof(Sum);}
+
+fn voice(p:buf,i:u32)->Voice {
+    return Voice(p,First+i*sizeof(Voice));
+}
+
+// The first 32 bytes of table hold eight phase increments. The following
+// 1024 signed halfwords are a full cycle, addressed by the top ten bits.
+fn sine(table:buf,phase:u32)->i32 {
+    return Sine(table,32+(phase>>22)*2).value;
+}
+fn strike(p:buf,table:buf,mask:u32,harp:bool)->u32 {
+    let count:u32=0;
+    for i in 0..8 {
+        if (mask&(1<<i))==0 {continue;}
+        let j:u32=i*2;
+        let rate:u32=read32(table,i*4);
+        let pan:i32=70+i32((i*53)%118);
+        if harp {
+            j=j+Tones;
+            rate=rate*2;
+            pan=184-16*i32(i);
+        }
+        let v:Voice=voice(p,j);
+        let alt:Voice=voice(p,j+1);
+        if v.env>alt.env {v=alt;}
+        v.phase=0;
+        v.age=0;
+        v.rate=rate;
+        v.pan=pan;
+        v.env=32767;
+        count=count+1;
+    }
+    return count;
+}
+
+fn meter(p:buf,i:u32)->u32 {
+    let amplitude:i32=0;
+    for k in 0..4 {
+        let v:Voice=voice(p,2*i+(k&1)+(k>>1)*Tones);
+        if v.env>amplitude {amplitude=v.env;}
+    }
+    return u32(amplitude*27)>>15;
+}
+
+// Accumulate one voice across a block. Silent voices cost one test even
+// when the block has 960 samples. Overlapping notes see the same sum.
+fn layer(p:buf,table:buf,v:Voice,frames:u32,harp:bool)->u32 {
+    let env:i32=v.env;
+    if env==0 {return 0;}
+    let phase:u32=v.phase;
+    let rate:u32=v.rate;
+    let age:u32=v.age;
+    let pan:i32=v.pan;
+    for i in 0..frames {
+        let wave:i32=sine(table,phase);
+        let volume:i32=env;
+        if harp {
+            let partial:i32=sine(table,phase*2)/3+sine(table,phase*3+age*68000)/6;
+            wave=wave+((partial*env)>>15);
+            if age<96 {volume=env*i32(age)/96;}
+        } else {
+            wave=wave+sine(table,phase*3+age*49000)/5+sine(table,phase*2)/4;
+            if age<256 {volume=(env*i32(age))>>8;}
+        }
+        let signal:i32=(wave*volume)>>18;
+        let sum:Sum=Sum(p,Scratch+i*sizeof(Sum));
+        sum.left=sum.left+((signal*(256-pan))>>7);
+        sum.right=sum.right+((signal*pan)>>7);
+        phase=phase+rate;
+        age=age+1;
+        if (age&31)==0 {
+            if harp {env=env-(env+207)/208;} else {env=env-(env+351)/352;}
+            if env==0 {break;}
+        }
+    }
+    v.phase=phase;
+    v.age=age;
+    v.env=env;
+    return 1;
+}
+
+fn clip16(v:i32)->i32 {
+    if v< -31000 {return -31000;}
+    if v>31000 {return 31000;}
+    return v;
+}
+
+// Cross-feed the delayed channels and smooth output gain by 1/1024 per
+// sample. Output is a separate array of little-endian stereo halfwords.
+fn mix(p:buf,table:buf,out:buf,frames:u32,percent:u32)->u32 {
+    if frames>Limit || percent>100 {return 0;}
+    fill(p,Scratch,frames*sizeof(Sum),0);
+    let active:u32=0;
+    for i in 0..Tones*2 {
+        active=active+layer(p,table,voice(p,i),frames,i>=Tones);
+    }
+    let m:Mixer=Mixer(p,0);
+    let tap:u32=m.tap;
+    let gain:i32=m.gain;
+    let target:i32=i32(percent)*32768/100;
+    for i in 0..frames {
+        let sum:Sum=Sum(p,Scratch+i*sizeof(Sum));
+        let past:Stereo=Stereo(p,Delay+tap*sizeof(Stereo));
+        let l:i32=clip16(sum.left+past.right/3);
+        let r:i32=clip16(sum.right+past.left/3);
+        past.left=l;
+        past.right=r;
+        if gain<target-32 {gain=gain+32;}
+        else if gain>target+32 {gain=gain-32;}
+        else {gain=target;}
+        let dest:Stereo=Stereo(out,i*sizeof(Stereo));
+        dest.left=(l*gain)>>15;
+        dest.right=(r*gain)>>15;
+        tap=tap+1;
+        if tap==Echo {tap=0;}
+    }
+    m.tap=tap;
+    m.gain=gain;
+    return active;
+}

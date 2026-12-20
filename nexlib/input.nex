@@ -1,0 +1,17 @@
+// Биты нажатий в keys. Первые четыре также действуют в held.
+const Left:u32=1;
+const Right:u32=2;
+const Up:u32=4;
+const Down:u32=8;
+const Space:u32=16;
+const Enter:u32=32;
+const Reset:u32=64;
+const Click:u32=128;
+const Backdrop:u32=0x01000000;
+const Note:u32=0x02000000;
+const Undo:u32=0x20000000;
+const Duplicate:u32=0x40000000;
+const Drag:u32=0x80000000;
+fn pressed(k:u32,bits:u32)->bool {return (k&bits)!=0;}
+fn mouse_x(k:u32)->i32 {return i32((k>>8)&255);}
+fn mouse_y(k:u32)->i32 {return i32((k>>16)&255);}

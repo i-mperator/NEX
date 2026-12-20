@@ -1,0 +1,5 @@
+use "@math.nex";
+
+fn run(n:u32)->u32 {
+    return isqrt(n);
+}

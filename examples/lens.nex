@@ -1,0 +1,14 @@
+// NEX 0.1 · Кольца света
+fn pixel(x: u32, y: u32) -> u32 {
+    let a: u32 = x - 160;
+    let b: u32 = y - 96;
+    let r: u32 = a*a + b*b;
+    let ray: u32 = ((a*b) >> 3) ^ (r >> 4);
+    let glow: u32 = (ray + (r >> 5)) % 93;
+    if r < 600 { return 0; }
+    if r < 750 { return 255; }
+    if r < 4400 { return 152 + glow; }
+    if r < 4800 { return 15; }
+    if r < 7400 { return 26 + glow; }
+    return (glow >> 2) * (ray % 2);
+}
