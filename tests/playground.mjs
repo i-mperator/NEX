@@ -102,3 +102,28 @@ test('rejects filesystem imports, invalid entries and oversized UTF-8 before exe
     assert.throws(()=>compileProgram(src,'',library),SyntaxError)
   assert.throws(()=>compileProgram('fn f()->u32{return 0;}//'+'я'.repeat(4090),'',library),RangeError)
 })
+
+test('a project runs the selected sources and includes only reachable local files',()=>{
+  const source='use "z.nex"; use "a.nex"; fn run(n:u32)->u32{return step(n)+delta();}'
+  const z=['z.nex','use "a.nex"; fn step(n:u32)->u32{return n+delta();}']
+  const a=['a.nex','fn delta()->u32{return 1;}']
+  const run=(modules,name='main.nex')=>compileProgram(source,'5',library,{name,modules}).output
+  const files=[z,a,['unused.nex','invalid']]
+  const first=run(files)
+  assert.equal(first.value,7)
+  assert.deepEqual(first.archive.names,['main.nex','a.nex','z.nex'])
+  assert.deepEqual(first.archive.bytes,run([a,z]).archive.bytes)
+  const edited=run([z,['a.nex','fn delta()->u32{return 3;}']])
+  assert.equal(edited.value,11)
+  assert.notDeepEqual(edited.archive.bytes,first.archive.bytes)
+  assert.throws(()=>run([z]),/module unavailable: a.nex/)
+  assert.throws(()=>run([z,['a.nex','use "main.nex";']]),/module cycle: main.nex/)
+  assert.throws(()=>run(files,'A.nex'),/duplicate file name/)
+  assert.throws(()=>run(files,'@test.nex'),/simple .nex file name/)
+  assert.throws(()=>run(files,'longer-than-23-characters.nex'),/simple .nex file name/)
+  const turn=compileProgram(read('examples/main.nex'),'6',library,{
+    name:'main.nex',modules:[['compass.nex',read('examples/compass.nex')]]
+  }).output
+  assert.equal(turn.value,135)
+  assert.deepEqual(turn.archive.names,['main.nex','compass.nex'])
+})

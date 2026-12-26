@@ -21,6 +21,7 @@ Open `build/nex-playground.html` in a current browser with JavaScript, Web Worke
 | [Star Garden](../examples/garden.nex) | Tap the screen, press 1 through 8 or focus the screen and press Space. | One of eight flowers grows, lights up or changes color with the sky. |
 | [Relay](../examples/relay.nex) | Tap a cell to toggle its row and column. Use Enter or **?** for a hint. | Light all 16 cells. Space plays the highlighted cell or advances after a win. |
 | [Compass](../examples/compass.nex) | Try `6`, `9` and `3` as direction bits. | A `match` expression returns 45°, 225° and 360 (conflicting directions). |
+| [Quarter turn](../examples/main.nex) | Run with `6`, then choose **Export → Project**. | The result is 135°. The ZIP contains `main.nex` and `compass.nex`. |
 | [Orbit](../examples/orbit.nex) | Choose bar 9 and press **Music**. | The cursor follows the notes from step 129. Export the 16 bars as an NXM file. |
 | [Eclipse](../examples/eclipse.nex) | Change the pixel function and choose Run, then PNG. | The downloaded image is the unscaled 320 × 192 raster. |
 | [Square root](../examples/root.nex) | Set Input to `1764` and press Enter. | The result is `42`. Try `1763` for `41`. |
@@ -49,9 +50,19 @@ Choose **Use in scenes** to keep a copy under **My score**, then **Open Star Gar
 
 Playback requires Web Audio and a button press. Editing, rerunning or switching drafts stops it. A browser without audio can still display and export a score. The audio graph receives a note table and tempo from the worker. Only the bundled SDK mixer runs in the player.
 
+## Work with several files
+
+Start with **Quarter turn**. It calls a function in **Compass**, which imports `@input.nex`. Change `bearing+90` to `bearing+180` in `main.nex` and run again with input `6` to see `225`.
+
+1. Select **Open** and choose the project's `.nex` files together. The editor selects `main.nex` when present, otherwise the first file. Review the text before pressing **Run**.
+2. Switch files in **Program**. Running the selected entry uses the current drafts of its imports. If a diagnostic names another file, **Go to error** opens it at the reported position.
+3. Return to the entry, run it and choose **Export → Project**. Check the names shown in the dialog. Only the entry and its local dependencies go into the ZIP. Export any unrelated drafts separately.
+
+Each selection forms a separate group of up to nine files. Imports see that group and the six bundled `@` modules. Opening a single file gives it access only to `@` modules. Follow the [portable filename and size limits](cli.md#pack-a-source-project). The editor normalizes line endings to LF. To reopen a trusted archive, unpack it into an empty folder and select the source files together.
+
 ## Files and execution
 
-- Open reads a UTF-8 `.nex` file as text. It never starts an imported draft automatically. The limit is 8,192 bytes. Only bundled `@` imports are available.
+- Open reads UTF-8 `.nex` files as text. It never starts an imported draft automatically. The limit is 8,192 bytes per file.
 - Export saves the current source. WebAssembly and C11 exports require a successful run of that exact draft. The generated code may need profile-specific host functions. Inspect native code and run it only in a trusted environment.
 - Drafts live in the current tab. Closing it or reloading the page loses unsaved work. The PNG button captures the last frame at its native resolution.
 - Execution takes place in a worker. The UI can cancel a build, and a time limit stops a non-returning call. A timeout can also mean the browser or device was slow. A failed build leaves the previous result marked as stale. Use **Go to error** for diagnostics with a line and column.

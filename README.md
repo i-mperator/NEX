@@ -25,6 +25,8 @@
 
 Open [NEX Playground](docs/playground.md) to grow a flower in Star Garden. Press **Music** to watch the flowers respond to each voice, or select **Orbit** to edit the score and export it to NEXUS OS. For a small puzzle, try **Relay**. Each tap flips one row and one column. Light up all 16 cells, or press Enter for a hint.
 
+For a two-file program, choose **Quarter turn**. It calls [Compass](examples/compass.nex) and rotates its result by 90°. Choose **Export → Project** to [carry both files into NEXUS OS](docs/integration.md#transfer-a-project).
+
 The standalone page includes the compiler and six standard modules. Build it with `make playground` or download the `nex-playground` artifact from [Verify NEX](https://github.com/i-mperator/NEX/actions/workflows/verify.yml).
 
 ## Run your first program

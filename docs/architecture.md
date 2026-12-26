@@ -30,6 +30,10 @@ For a `match` expression the front end resolves the integer labels and checks al
 
 The audio tool produces a score in a separate process and instantiates the fixed mixer source in Wasm for playback. The same source compiles to C for the OS. The [Playground](playground.md) and NEXUS OS's Vitrazh editor share [the Web Audio player](../core/sound.mjs). Both consume fixed-length note masks from a worker. The player runs the trusted mixer, loops a stereo buffer and keeps voice levels aligned with the audio clock. Graphics and audio tests compare concrete bytes.
 
+## Source projects
+
+The browser worker receives a snapshot of one selection. Its resolver reads local names from that snapshot and `@` names from the embedded library. The CLI uses bounded file reads for `--pack`. Both paths use [the same name rules](../core/names.mjs) and [diagnostic parser](../core/diagnostic.mjs). A [source archive](../core/archive.mjs) visits the resolved units, places the entry first and omits library units. It never enumerates the source directory.
+
 ## SDK boundary
 
 [tools/sdk.py](../tools/sdk.py) enumerates allowed files by role, records each size and digest in [sdk.json](../sdk.json) and emits an archive with fixed entry metadata. Consumers can verify the manifest without executing the compiler. See [integration](integration.md) for the version policy.

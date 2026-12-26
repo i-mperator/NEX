@@ -1,7 +1,7 @@
 // Resolve explicit source dependencies without coupling the grammar or
 // the browser compiler to a filesystem. Each file retains its own offsets.
-export const MAX_IMPORTS=8, MODULE_BYTES=8192
-const filename=/^@?[A-Za-z0-9_-][A-Za-z0-9._-]*\.nex$/
+import {MAX_IMPORTS,MODULE_BYTES,validModuleName} from './names.mjs'
+export * from './names.mjs'
 
 export function project(text,{name='',resolve,library=false}={}) {
   const active=new Set(),done=new Set(),units=[]
@@ -30,7 +30,7 @@ export function project(text,{name='',resolve,library=false}={}) {
       if (end<0) fail('expected a module in double quotes',at-1)
       const mark=at
       const file=source.slice(at,end)
-      if (file.length>23 || !filename.test(file)) fail('expected a simple .nex module name',mark)
+      if (!validModuleName(file)) fail('expected a simple .nex module name',mark)
       if ((library || key.startsWith('@')) && !file.startsWith('@'))
         fail('library imports must start with @',mark)
       at=end+1

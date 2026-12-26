@@ -1,0 +1,7 @@
+use "compass.nex";
+
+// Turn clockwise by a quarter turn. Preserve the no-direction result.
+fn turn(keys:u32)->u32 {
+    let bearing:u32 = run(keys);
+    return bearing==360 ? 360 : (bearing+90)%360;
+}

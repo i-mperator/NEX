@@ -26,8 +26,10 @@ function moduleText(path) {
   } finally {if (fd!==undefined) closeSync(fd)}
 }
 
-export function readProject(path,{library=false}={}) {
-  return project(readFileSync(path,'utf8'),{
+export function readProject(path,{library=false,bounded=false}={}) {
+  const text=bounded ? moduleText(path) : readFileSync(path,'utf8')
+  if (text==null) throw Error('expected a regular UTF-8 source file')
+  return project(text,{
     name:basename(path),library,
     resolve:file=>moduleText(file.startsWith('@')?join(libraries,file.slice(1)):join(dirname(path),file))
   })

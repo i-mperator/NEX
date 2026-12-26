@@ -239,7 +239,7 @@ dialog p,details,.example,.choices { margin-top: 12px }
 #save button[data-save] { width: 100%; display: grid; grid-template-columns: 1fr auto; text-align: left; padding: 14px; margin-top: 12px; border: 1px solid var(--rim) }
 #save strong { color: var(--ink); font-size: 16px }
 #save code { color: var(--mint); grid-column: 2; grid-row: 1 }
-#save button span { grid-column: 1/-1; font-weight: 420 }
+#save button span { grid-column: 1/-1; font-weight: 420; white-space: normal; overflow-wrap: anywhere }
 @media (min-width: 851px) and (max-width: 1170px), (max-width: 540px) {
   #track:not([hidden]) + #speed { display: none }
   #measure { grid-template-columns: repeat(8,minmax(0,1fr)) }

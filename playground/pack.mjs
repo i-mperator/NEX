@@ -13,7 +13,7 @@ const read=path=>readFileSync(new URL('../'+path,import.meta.url),'utf8')
 const json=value=>JSON.stringify(value).replaceAll('<','\\u003c')
 const digest=s=>createHash('sha256').update(s).digest('base64')
 const {version}=JSON.parse(read('package.json'))
-const examples=['garden','relay','eclipse','lens','root','compass','lantern','fib',...songs.map(s=>s.id)]
+const examples=['garden','relay','eclipse','lens','root','main','compass','lantern','fib',...songs.map(s=>s.id)]
 const samples=Object.fromEntries(examples.map(id=>[id,read('examples/'+id+'.nex')]))
 const songsData=songs.map(({id,bpm})=>Array.from(scorePattern(samples[id],bpm)))
 const library=Object.entries(JSON.parse(read('sdk.json')).files)
@@ -22,7 +22,7 @@ const library=Object.entries(JSON.parse(read('sdk.json')).files)
 
 // These modules use one-line named imports and declaration exports. Check
 // the result as a classic worker so new syntax or collisions fail the build.
-const modules=['core/frontend','core/project','core/emit','profiles/raster',
+const modules=['core/frontend','core/names','core/project','core/archive','core/emit','profiles/raster',
   'core/raster','core/scalar','core/surface','core/live','core/score','playground/program','playground/worker']
 const bundle=names=>names.map(file=>
   read(file+'.mjs').replace(/^(?:import \{.*\}|export \*) from '.*'$/gm,'')
@@ -34,7 +34,7 @@ const js=["'use strict'",'const workerSource='+json(worker),'const samples='+jso
   'const library='+json(library),'const keys='+json(keys),'const palette='+json(palette),
   'const mixer='+json(Buffer.from(mixerBytes()).toString('base64')),
   'const table='+json([...oscillatorTable()]),'const songPatterns='+json(songsData),
-  bundle(['core/music','core/sound','playground/deck']),
+  bundle(['core/names','core/diagnostic','core/music','core/sound','playground/deck']),
   read('playground/app.js')].join(';\n')
 new Script(js)
 if (/<\/(?:script|style)/i.test(js+css)) throw Error('Unexpected closing tag')

@@ -5,6 +5,7 @@ import re
 import subprocess
 import tempfile
 import time
+from zipfile import ZipFile
 
 from playwright.sync_api import sync_playwright, expect
 
@@ -195,6 +196,95 @@ def desktop(browser):
     page.close()
 
 
+def projects(browser):
+    page = open_page(browser, 1280, 800, 'en-US')
+    pick = page.locator('#sample')
+    status = page.locator('#status')
+    editor = page.locator('#source')
+    args = page.locator('#input')
+    importer = page.locator('#file')
+    value = page.locator('#value')
+    run = page.locator('#run')
+
+    def source(name, data):
+        return {'name': name, 'mimeType': 'text/plain', 'buffer': data}
+
+    pick.select_option('main')
+    expect(value).to_have_text('135')
+    expect(editor).to_have_value(Path('examples/main.nex').read_text())
+    page.locator('#export').click()
+    expect(page.locator('#archiveNames')).to_have_text('main.nex · compass.nex')
+    capture(page, 'project')
+    check_page(page)
+    page.keyboard.press('Escape')
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        demo = download(page, 'nex.zip', root)
+        assert demo.name == 'main.nex.zip'
+        cli = root / 'cli.nex.zip'
+        subprocess.run(['./nexc', 'examples/main.nex', '--pack', cli], check=True, timeout=5)
+        assert cli.read_bytes() == demo.read_bytes()
+
+        # Open the entry second. A diagnostic must lead to the other draft.
+        broken = b'fn sample(n:u32)->u32 {\n    return missing;\n}'
+        main = source('main.nex', b'use "helper.nex"; fn run(n:u32)->u32{return sample(n);}')
+        unused = source('scratch.nex', b'unrelated, intentionally incomplete')
+        importer.set_input_files([source('helper.nex', broken), main, unused])
+        expect(status).to_contain_text('Project opened')
+        expect(page.locator('#filename')).to_have_text('main.nex')
+        expect(value).not_to_be_visible()
+        args.fill('6')
+        run.click()
+        expect(status).to_contain_text('helper.nex:2:12:')
+        page.locator('#jump').click()
+        expect(editor).to_be_focused()
+        expect(page.locator('#filename')).to_have_text('helper.nex')
+        assert editor.evaluate('e=>e.selectionStart') == broken.index(b'missing')
+        fixed = 'fn sample(n:u32)->u32{return n+1;}'
+        editor.fill(fixed)
+        pick.select_option(label='main.nex')
+        expect(args).to_have_value('6')
+        run.click()
+        expect(value).to_have_text('7')
+        with ZipFile(download(page, 'nex.zip', root)) as archive:
+            assert archive.namelist() == ['main.nex', 'helper.nex']
+            assert archive.read('helper.nex') == fixed.encode()
+            assert archive.read('main.nex') == main['buffer']
+
+        # Unreadable batches must not install even their valid first file.
+        count = pick.locator('option').count()
+        for files, message in [
+            ([main, source('MAIN.nex', b'// duplicate')], 'different'),
+            ([main, source('@input.nex', b'// ROM')], 'different'),
+            ([main, source('bad.nex', b'\xff')], 'UTF-8'),
+            ([main, source('bad.nex', b'x' * 8193)], 'UTF-8'),
+            ([main, source('bad.nex', b'\x00')], 'UTF-8')
+        ]:
+            importer.set_input_files(files)
+            expect(status).to_contain_text(message)
+            expect(pick.locator('option')).to_have_count(count)
+            expect(value).to_have_text('7')
+
+        # Another selection cannot see helper.nex from the previous group.
+        importer.set_input_files([main, unused])
+        expect(status).to_contain_text('Project opened')
+        args.fill('6')
+        run.click()
+        expect(status).to_contain_text('module unavailable: helper.nex')
+        page.locator('#export').click()
+        expect(page.locator('[data-save="nex.zip"]')).to_be_hidden()
+        page.keyboard.press('Escape')
+
+    page.set_viewport_size({'width': 360, 'height': 780})
+    page.locator('#lang').click()
+    pick.select_option('main')
+    expect(value).to_have_text('135')
+    page.locator('#export').click()
+    expect(page.locator('[data-save="nex.zip"]')).to_contain_text('Проект')
+    check_page(page)
+    page.close()
+
+
 def music(browser):
     page = open_page(browser, 1280, 850, 'en-US', audio='silent')
     pick = page.locator('#sample')
@@ -356,10 +446,11 @@ with sync_playwright() as p:
     browser = p.chromium.launch(executable_path=os.environ.get('CHROME') or p.chromium.executable_path)
     try:
         desktop(browser)
+        projects(browser)
         mobile(browser)
         music(browser)
     finally:
         browser.close()
 assert not errors, errors
 assert not requests, requests
-print('PASS offline NEX Playground, draft recovery, worker limits, input, score export, Web Audio and layouts')
+print('PASS offline NEX Playground, project isolation, ZIP parity, draft recovery, worker limits, input, score export, Web Audio and layouts')

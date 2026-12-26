@@ -1,5 +1,6 @@
 import {project,MODULE_BYTES} from '../core/project.mjs'
 import {parse} from '../core/frontend.mjs'
+import {sourceArchive} from '../core/archive.mjs'
 import {emitC,emitWasm,detachedChannel} from '../core/emit.mjs'
 import {validateLive,liveInstance,DRAW_SIZE,STATE_SIZE,WIDTH,HEIGHT} from '../core/live.mjs'
 import {validateRaster} from '../core/raster.mjs'
@@ -9,10 +10,12 @@ import {parseScalar,callScalar} from '../core/scalar.mjs'
 
 // This function and its returned frame callbacks run only in a dedicated
 // worker in the browser. The host can terminate an unbounded NEX loop.
-export function compileProgram(source,input,library) {
+export function compileProgram(source,input,library,group) {
   if (!source.trim()) throw SyntaxError('Write a function or select an example.')
   if (new TextEncoder().encode(source).length>MODULE_BYTES) throw RangeError('Source exceeds 8192 UTF-8 bytes.')
-  const unit=project(source,{name:'main.nex',library:true,resolve:name=>library.get(name)})
+  const local=new Map(group?.modules)
+  const unit=project(source,{name:group?.name ?? 'main.nex',library:!group,
+    resolve:name=>name.startsWith('@') ? library.get(name) : local.get(name)})
   const tree=parse(unit)
   const entry=tree.at(-1)
   const signature=entry.id+'('+entry.params.map(p=>p.type).join(', ')+') → '+entry.type
@@ -27,6 +30,7 @@ export function compileProgram(source,input,library) {
   const bufferSize=live ? direct ? DRAW_SIZE : STATE_SIZE : 0
   const bytes=emitWasm(tree,{bufferSize})
   const output={bytes,c:emitC(tree),signature}
+  if (group) output.archive=sourceArchive(unit,group.name)
   if (entry.id==='score') {
     const bpm=parseScalar(input.trim() || '104','u32')
     if (bpm<60 || bpm>180) throw RangeError('Expected 60–180 BPM')

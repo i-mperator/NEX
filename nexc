@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import { readFileSync, writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
+import { basename } from 'node:path'
 import { spawnSync } from 'node:child_process'
 import { rasterTree } from './core/raster.mjs'
 import { emitRasterELF } from './core/elf.mjs'
@@ -15,6 +16,7 @@ try {
     console.log(`NEX compiler
   nexc FILE.nex --check [--json]          Resolve imports and check types
   nexc FILE.nex --run [ARGS...]           Call the final scalar function in Wasm
+  nexc FILE.nex --pack FILE.nex.zip       Bundle the entry and its local imports
   nexc FILE.nex -o OUTPUT.c|.o|.wasm|.elf
   nexc FILE.nex --filter FILE [number]
   nexc FILE.nex --pair OTHER.nex [x [y]]
@@ -26,6 +28,14 @@ try {
   } else if (input && flag==='--check' && (output===undefined || output==='--json') && !extra.length) {
     const {check}=await import('./tools/check.mjs')
     check(input,output==='--json')
+  } else if (input && flag==='--pack') {
+    if (!output?.endsWith('.nex.zip') || extra.length) throw Error('expected --pack FILE.nex.zip')
+    const {sourceArchive}=await import('./core/archive.mjs')
+    const project=readProject(input,{bounded:true})
+    parse(project)
+    const {bytes,names}=sourceArchive(project,basename(input))
+    writeFileSync(output,bytes,{flag:'wx'})
+    console.log(names.join('\n'))
   } else if (input && flag==='--run') {
     const helper=fileURLToPath(new URL('./tools/run.mjs',import.meta.url))
     const args=output===undefined ? [] : [output,...extra]

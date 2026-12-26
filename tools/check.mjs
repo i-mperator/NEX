@@ -1,4 +1,5 @@
 import {parse} from '../core/frontend.mjs'
+import {diagnostic} from '../core/diagnostic.mjs'
 import {readProject} from './project.mjs'
 
 // A check resolves and type-checks a complete project without executing or
@@ -15,10 +16,7 @@ export function check(path,json) {
     else console.log('OK '+entry.id+'('+params.map(p=>p.name+':'+p.type).join(', ')+') -> '+entry.type)
   } catch (error) {
     if (!json) throw error
-    const location=/^(?:(@?[\w.-]+\.nex):)?(\d+):(\d+): ([\s\S]*)$/.exec(error.message)
-    const diagnostic=location ? {file:location[1]||path,line:+location[2],column:+location[3],message:location[4]}
-                              : {file:path,message:error.message}
-    console.log(JSON.stringify({ok:false,diagnostic}))
+    console.log(JSON.stringify({ok:false,diagnostic:diagnostic(error.message,path)}))
     process.exitCode=1
   }
 }

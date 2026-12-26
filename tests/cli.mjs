@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import {test} from 'node:test'
 import {spawnSync} from 'node:child_process'
-import {mkdtempSync,readFileSync,readdirSync,rmSync,writeFileSync} from 'node:fs'
+import {mkdtempSync,readFileSync,readdirSync,rmSync,symlinkSync,writeFileSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
 
@@ -76,4 +76,33 @@ test('scalar calls share typed input validation and can be interrupted',t=>{
   const timeout=command(file,'--run')
   assert.equal(timeout.status,1)
   assert.match(timeout.stderr,/timed out/)
+})
+
+test('pack checks the dependency graph before creating a new file',t=>{
+  const dir=mkdtempSync(join(tmpdir(),'nex-pack-'))
+  t.after(()=>rmSync(dir,{recursive:true,force:true}))
+  const file=join(dir,'main.nex'),zip=join(dir,'turn.nex.zip')
+  const valid='fn f()->u32{return 1;}'
+  const bad=[
+    'use "absent.nex"; '+valid,
+    'fn f()->u32{return false;}',
+    valid+'\0',Buffer.from([255]),valid+'//'+ 'я'.repeat(4096)
+  ]
+  for (const source of bad) {
+    writeFileSync(file,source)
+    assert.equal(command(file,'--pack',zip).status,1)
+  }
+  writeFileSync(file,valid)
+  symlinkSync(file,join(dir,'link.nex'))
+  assert.equal(command(join(dir,'link.nex'),'--pack',zip).status,1)
+  assert.equal(command(file,'--pack',zip,'extra').status,1)
+  assert.equal(command(file,'--pack',zip+'.txt').status,1)
+  assert.deepEqual(readdirSync(dir).sort(),['link.nex','main.nex'])
+  assert.equal(output('examples/main.nex','--pack',zip),'main.nex\ncompass.nex')
+  const first=readFileSync(zip)
+  assert.equal(command(file,'--pack',zip).status,1)
+  assert.deepEqual(readFileSync(zip),first)
+  const copy=join(dir,'copy.nex.zip')
+  output('examples/main.nex','--pack',copy)
+  assert.deepEqual(readFileSync(copy),first)
 })

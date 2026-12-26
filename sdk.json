@@ -10,6 +10,11 @@
       "sha256": "e4fa4ec55eae6d485fb630fb682a940b63402012b79e8ef45f3f574bffccdc53",
       "size": 3441
     },
+    "core/archive.mjs": {
+      "role": "runtime",
+      "sha256": "651992821970e02772acdf5d896cb04985189911bb54b1015d4bbccac91cfd25",
+      "size": 2484
+    },
     "core/card.mjs": {
       "role": "runtime",
       "sha256": "66c034bd46a95a83b5e3b66062d2c630c7551862c0a5bb0f1eaf3d4391e12403",
@@ -19,6 +24,11 @@
       "role": "runtime",
       "sha256": "433036f41538b580f2485b4c24a40c9ebddd9eedbfea1a7e2a3d8a92ebbddad9",
       "size": 2103
+    },
+    "core/diagnostic.mjs": {
+      "role": "runtime",
+      "sha256": "e1f7c810d8d3af8c28b0e2d30daa8632b40e6e6e8b4fa5ef90f0f167023a321d",
+      "size": 398
     },
     "core/elf.mjs": {
       "role": "runtime",
@@ -50,6 +60,11 @@
       "sha256": "db434508cda2acd6b41f7fcf15a4432f96f1017e9dfc4bc3fe477c16d0f039dd",
       "size": 4777
     },
+    "core/names.mjs": {
+      "role": "runtime",
+      "sha256": "51622d420485993de7d4f6940f4d62aed8b6550d1ca098c0190d3e9793a47127",
+      "size": 320
+    },
     "core/pair-worker.mjs": {
       "role": "runtime",
       "sha256": "2aa9561a1fdf0db884f894a60cadc2eaf46bfd987a322e1d7726f079264c6a18",
@@ -62,8 +77,8 @@
     },
     "core/project.mjs": {
       "role": "runtime",
-      "sha256": "502bf24663a50325a10a58a96724a1e2c35a29906e037dd5026e607f8ee6380d",
-      "size": 2272
+      "sha256": "cf9e2bcda11ae9507a91526f5dbb2824cd0f889c9b6617eab0d9278c472ec016",
+      "size": 2252
     },
     "core/raster.mjs": {
       "role": "runtime",
@@ -97,8 +112,8 @@
     },
     "docs/sdk.md": {
       "role": "documentation",
-      "sha256": "33071b089fd04a4841f52c88d727845b8f0be41337dc5f50bf15ac030cd68d9b",
-      "size": 1504
+      "sha256": "b937b8cf40e3d221bc9f6905bce9eeda0ce8e11c18e8ddf338071b618b9e9ef7",
+      "size": 1923
     },
     "examples/ask.nex": {
       "role": "example",
@@ -145,6 +160,11 @@
       "sha256": "2d3f146a7db8798c8a2b1a6ee428da4e93cb20b12c653dee126f557870976fa4",
       "size": 444
     },
+    "examples/main.nex": {
+      "role": "example",
+      "sha256": "1fd1b05956d752ee2874e0e9b3a26d70693f8fd6f5b70c9e8ea2d5626a516c9e",
+      "size": 201
+    },
     "examples/orbit.nex": {
       "role": "example",
       "sha256": "379e3c18c5017c8d2aae007e209a19989c87019dc7b09b6b0e4166abebf55851",
@@ -187,8 +207,8 @@
     },
     "fixtures/conformance.json": {
       "role": "fixture",
-      "sha256": "81108ee519bd24f06c7af0547342d195f7acf74ad788f97e7fc40171c9c68baf",
-      "size": 480
+      "sha256": "2f4b1ff09e585027e78907b261299da0f5cef5c8160c7092c308e82c5238288f",
+      "size": 632
     },
     "fixtures/mixer.json": {
       "role": "fixture",
@@ -202,8 +222,8 @@
     },
     "nexc": {
       "role": "cli",
-      "sha256": "4f93810d74a432e3869bc1a063b4c8fce9dec5283166fd7f45ec97d2f02c69cd",
-      "size": 4069
+      "sha256": "e0ccd0352464bc29ca7e4fe5f2671317ad07fa66a3f12e9bdd5aafbdc2805c2f",
+      "size": 4600
     },
     "nexlib/canvas.nex": {
       "role": "library",
@@ -237,7 +257,7 @@
     },
     "package.json": {
       "role": "runtime",
-      "sha256": "63005a82a2b7a271a7fa6a38e15e2607c5452631be2f746720fa3e7556f3ca68",
+      "sha256": "58037195a9675a9ba561254c39635b75d97ff4d1b5bd1d230caf88e74d78b7f0",
       "size": 339
     },
     "profiles/dsp.nex": {
@@ -252,8 +272,8 @@
     },
     "tools/check.mjs": {
       "role": "tool",
-      "sha256": "fb8e3e92ad2d7b0acf71123ee06bf6e4dea384c41eceabdd2a84790bcad990be",
-      "size": 1119
+      "sha256": "ba8baa60f4caa918e1e6bd5ae26ac509b915de3c3b5740e3af2e50fc89e5d430",
+      "size": 931
     },
     "tools/music.mjs": {
       "role": "tool",
@@ -267,8 +287,8 @@
     },
     "tools/project.mjs": {
       "role": "tool",
-      "sha256": "cf667665f643ed072cbdddbdec83da5acd32c2371b6f29ce1f6b7a9909d98d0e",
-      "size": 1360
+      "sha256": "1a362ae2a7d5ecad13b2152f0c8c7bd1b7a70b8f0844527a7aafa5cd26888662",
+      "size": 1491
     },
     "tools/run.mjs": {
       "role": "tool",
@@ -287,5 +307,5 @@
     }
   },
   "schema": 1,
-  "version": "0.3.0-dev.3"
+  "version": "0.3.0-dev.4"
 }

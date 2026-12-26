@@ -16,6 +16,15 @@ Both executions return `42`. This example imports `@math.nex` from the standard 
 
 Use `node nexc examples/fib.nex -o fib.c` for C11. On Linux x86-64, `node nexc examples/lens.nex -o lens.elf` creates a raster program. Running `./lens.elf > lens.ppm` produces a 320 × 192 RGB image. Only execute programs from trusted sources.
 
+Try a program with local and standard imports. The first command prints `135`. The second creates a new source ZIP for the Linux NEXUS OS launcher, which accepts it with `--try turn.nex.zip`.
+
+```sh
+node nexc examples/main.nex --run 6
+node nexc examples/main.nex --pack turn.nex.zip
+```
+
+The ZIP includes `main.nex` and `compass.nex`. The receiving compiler supplies `@input.nex`. Existing output files are preserved.
+
 The SDK includes the CLI, portable profiles, standard modules, examples, comparison fixtures, package metadata and license. The full source checkout provides the development Makefile and tests. The SHA-256 of `sdk.json` identifies this SDK for consumers. Point the NEXUS OS build variable `NEX_ROOT` at this directory to use a verified copy.
 
 The development interface can change. Check the consuming project's lock before updating. See `LICENSE` for the terms of this package.

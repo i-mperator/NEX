@@ -9,10 +9,10 @@ from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 ROOT = Path(__file__).resolve().parents[1]
 MANIFEST = ROOT / 'sdk.json'
 LIBRARIES = ('canvas', 'digits', 'input', 'math', 'notes', 'shapes')
-CORE = ('animation', 'card', 'channel', 'elf', 'emit', 'filter', 'frontend', 'live',
-        'music', 'pair', 'pair-worker', 'project', 'raster', 'scalar', 'score', 'sound', 'surface', 'tones')
+CORE = ('animation', 'archive', 'card', 'channel', 'diagnostic', 'elf', 'emit', 'filter', 'frontend', 'live',
+        'music', 'names', 'pair', 'pair-worker', 'project', 'raster', 'scalar', 'score', 'sound', 'surface', 'tones')
 TOOLS = ('check', 'music', 'preview', 'project', 'run', 'synth', 'track')
-EXAMPLES = ('ask', 'calc', 'caps', 'compass', 'eclipse', 'fib', 'garden', 'lantern', 'lens', 'orbit', 'polar',
+EXAMPLES = ('ask', 'calc', 'caps', 'compass', 'eclipse', 'fib', 'garden', 'lantern', 'lens', 'main', 'orbit', 'polar',
             'rain', 'relay', 'reply', 'root', 'stats', 'tidy')
 
 

@@ -1,7 +1,7 @@
 // UI strings deliberately stay separate from the compiler's diagnostics.
 const strings={
   guide:['Guide','Справка'], open:['Open','Открыть'], export:['Export','Экспорт'],
-  sample:['Program','Пример'], input:['Input','Ввод'], run:['Run','Запустить'], stop:['Stop','Стоп'],
+  sample:['Program','Программа'], input:['Input','Ввод'], run:['Run','Запустить'], stop:['Stop','Стоп'],
   music:['Music','Музыка'], track:['Track','Мелодия'], volume:['Volume','Громкость'], bar:['Bar','Такт'],
   score:['Score','Партитура'], bars:['Go to bar','Перейти к такту'], roll:['Eight voices over sixteen steps','Восемь голосов на шестнадцати шагах'],
   orbit:['Orbit','Орбита'], polar:['North','Север'], rain:['Rain','Ливень'],
@@ -43,6 +43,14 @@ const strings={
   worker:['Could not start the worker. Use a current browser with WebAssembly enabled.','Не удалось запустить обработчик. Нужен современный браузер с WebAssembly.'],
   frame:['Frame','Кадр'], line:['Ln','Стр'], col:['Col','Стб'], bytes:['bytes','байт'],
   imported:['Opened as text. Review it before running.','Файл открыт как текст. Проверь код перед запуском.'],
+  project:['Project','Проект'],
+  main:['Quarter turn','Поворот на 90°'],
+  projectOpen:['Project opened. Review the files, select an entry and press Run.',
+               'Проект открыт. Проверь файлы, выбери главный и нажми «Запустить».'],
+  projectError:['Choose up to 9 different .nex files with simple names (23 ASCII characters or fewer).',
+                'Выбери до 9 разных файлов .nex. Используй простые имена до 23 символов латиницей.'],
+  projectHelp:['Try Quarter turn or select several .nex files together in Open. Imports see only this group and the built-in @ modules. Choose a file in Program to edit it. Run the entry and export Project to save its source and local imports in a ZIP. Other files stay in the tab.',
+               'Попробуй «Поворот на 90°» или выбери сразу несколько файлов .nex через «Открыть». Видны только файлы из этой группы и встроенные модули с @. Переключайся между ними в списке «Программа». Запусти главный файл и выбери «Экспорт» → «Проект». В ZIP войдут он и его локальные импорты.'],
   fileError:['Open a UTF-8 .nex file of up to 8,192 bytes.','Открой файл .nex в UTF-8 объёмом до 8192 байт.'],
   empty:['Write a function or pick an example.','Напиши функцию или выбери пример.'],
   limit:['Source exceeds 8,192 UTF-8 bytes.','Исходник превышает 8192 байта UTF-8.'],
@@ -69,14 +77,33 @@ const encoder=new TextEncoder()
 let ru=navigator.language.startsWith('ru')
 const tr=key=>strings[key][Number(ru)]
 const drafts=new Map()
-const defaults={garden:'0',relay:'0',root:'1764',compass:'0b0110',lantern:'0b1111_0001',fib:'31',
+const defaults={garden:'0',relay:'0',root:'1764',main:'6',compass:'0b0110',lantern:'0b1111_0001',fib:'31',
   ...Object.fromEntries(songs.map(song=>[song.id,String(song.bpm)]))}
 let active='',draft
-function addDraft(id,name,text,arg='') {
-  drafts.set(id,{name,original:text,source:text,initial:arg,input:arg,top:0,left:0,start:0,end:0})
-  sample.add(new Option(strings[id] ? tr(id) : name,id))
+function addDraft(id,name,text,arg='',group=null) {
+  drafts.set(id,{name,group,original:text,source:text,initial:arg,input:arg,top:0,left:0,start:0,end:0})
+  const option=new Option(Object.hasOwn(strings,id) ? tr(id) : name,id)
+  if (group) {
+    group.members.set(name,id)
+    group.element.append(option)
+  } else sample.add(option)
 }
-for (const [id,text] of Object.entries(samples)) addDraft(id,id+'.nex',text,defaults[id])
+function groupLabel(index) {
+  return index ? tr('project')+' '+index : tr('project')+' · '+tr('main')
+}
+function addGroup(index) {
+  const element=document.createElement('optgroup')
+  element.dataset.index=index
+  element.label=groupLabel(index)
+  sample.append(element)
+  return {members:new Map(),element}
+}
+let demo
+for (const [id,text] of Object.entries(samples)) {
+  const grouped=id==='main' || id==='compass'
+  if (grouped && !demo) demo=addGroup('')
+  addDraft(id,id+'.nex',text,defaults[id],grouped ? demo : null)
+}
 let statusKey='idle',statusKind='ok',rawMessage='',locationHint=null
 function status(key,kind='ok',message='') {
   statusKey=key
@@ -84,7 +111,9 @@ function status(key,kind='ok',message='') {
   rawMessage=message
   $('status').parentElement.dataset.state=kind
   $('status').textContent=message || tr(key)
-  locationHint=message.match(/^(\d+):(\d+):/)
+  const info=diagnostic(message)
+  const target=info.file ? draft?.group?.members.get(info.file) : active
+  locationHint=info.line && info.column && target ? {...info,target} : null
   $('jump').hidden=!locationHint
 }
 
@@ -130,12 +159,18 @@ source.addEventListener('scroll',moveEditor)
 document.addEventListener('selectionchange',position)
 $('jump').onclick=()=>{
   if (!locationHint) return
+  const {target,line,column}=locationHint
+  if (target!==active) {
+    const message=rawMessage
+    selectDraft(target)
+    status('worker','error',message)
+  }
   const lines=source.value.split('\n')
-  const i=Math.min(+locationHint[1]-1,lines.length-1)
+  const i=Math.min(line-1,lines.length-1)
   const start=lines.slice(0,i).reduce((p,line)=>p+line.length+1,0)
-  const at=start+[...lines[i]].slice(0,+locationHint[2]-1).join('').length
+  const at=start+[...lines[i]].slice(0,column-1).join('').length
   source.focus()
-  source.setSelectionRange(at,at+1)
+  source.setSelectionRange(at,at+(source.value.codePointAt(at)>65535 ? 2 : 1))
   source.scrollTop=(i-3)*parseFloat(getComputedStyle(source).lineHeight)
   source.scrollLeft=Math.max(0,(at-start-6)*parseFloat(getComputedStyle(source).fontSize)*.6)
   moveEditor()
@@ -247,7 +282,7 @@ function receive(data) {
   busy=building=false
   if (data.error) return fail('worker',data.error)
   if (data.mode) {
-    built={bytes:data.bytes,c:data.c,mode:data.mode,track:data.track}
+    built={bytes:data.bytes,c:data.c,mode:data.mode,track:data.track,archive:data.archive}
     shown={mode:data.mode,width:data.width,height:data.height,frame:0,signature:data.signature,picture:false}
     screenCanvas.hidden=data.mode==='scalar' || data.mode==='score'
     $('number').hidden=data.mode!=='scalar'
@@ -283,7 +318,7 @@ function runProgram() {
   built=null
   paused=reduced.matches
   if (!draft.source.trim()) return fail('empty')
-  if (encoder.encode(draft.source).length>8192) return fail('limit')
+  if (encoder.encode(draft.source).length>MODULE_BYTES) return fail('limit')
   building=true
   controls()
   status('compile','busy')
@@ -294,7 +329,9 @@ function runProgram() {
       e.preventDefault()
       if (instance===worker) fail('worker')
     }
-    request({type:'run',source:draft.source,input:draft.input,library})
+    const group=draft.group && {name:draft.name,modules:[...draft.group.members]
+      .filter(([,id])=>id!==active).map(([name,id])=>[name,drafts.get(id).source])}
+    request({type:'run',source:draft.source,input:draft.input,library,group})
   } catch { fail('worker') }
 }
 $('run').onclick=()=>{
@@ -432,26 +469,44 @@ function selectDraft(id,reset=false) {
   screenCanvas.hidden=false
   context.clearRect(0,0,screenCanvas.width,screenCanvas.height)
   controls()
-  if (!Object.hasOwn(samples,id)) status('imported','draft')
-  else if (draft.source!==draft.original) status('edited','draft')
+  if (!Object.hasOwn(samples,id)) status(draft.group?'projectOpen':'imported','draft')
+  else if (draft.source!==draft.original || (draft.group && [...draft.group.members.values()]
+    .some(key=>drafts.get(key).source!==drafts.get(key).original))) status('edited','draft')
   else runProgram()
 }
 sample.onchange=()=>selectDraft(sample.value)
 $('open').onclick=()=>$('file').click()
-let importCount=0
+let importCount=0,requestId=0
 $('file').onchange=async()=>{
-  const file=$('file').files[0]
+  const files=[...$('file').files]
   $('file').value=''
-  if (!file) return
+  if (!files.length) return
+  const request=++requestId
+  if (files.length>1) {
+    const unique=new Set(files.map(f=>f.name.toLowerCase()))
+    if (files.length>MAX_IMPORTS+1 || unique.size!==files.length || files.some(f=>!validModuleName(f.name,true)))
+      return status('projectError','error')
+  }
   try {
-    if (file.size>8192 || !/\.nex$/i.test(file.name)) throw Error()
-    const sourceText=new TextDecoder('utf-8',{fatal:true}).decode(await file.arrayBuffer())
-    if (sourceText.includes('\0')) throw Error()
-    const id='import-'+(++importCount)
-    const name=file.name.replace(/[\u0000-\u001f\u202a-\u202e\u2066-\u2069]/g,'').slice(0,120)
-    addDraft(id,name,sourceText.replace(/\r\n?/g,'\n'))
-    selectDraft(id)
-  } catch { status('fileError','error') }
+    const batch=[]
+    for (const file of files) {
+      if ((files.length>1 && !file.size) || file.size>MODULE_BYTES || !/\.nex$/i.test(file.name)) throw Error()
+      const text=new TextDecoder('utf-8',{fatal:true}).decode(await file.arrayBuffer())
+      if (request!==requestId) return
+      if (text.includes('\0')) throw Error()
+      const name=file.name.replace(/[\u0000-\u001f\u202a-\u202e\u2066-\u2069]/g,'').slice(0,120)
+      batch.push({name,text:text.replace(/\r\n?/g,'\n')})
+    }
+    // Read the entire selection before registering a single draft. Never
+    // resolve an import against earlier selections, even with the same name.
+    const index=++importCount
+    const group=batch.length>1 ? addGroup(index) : null
+    const first='import-'+index
+    batch.forEach(({name,text},i)=>addDraft(i ? first+'-'+i : first,name,text,'',group))
+    selectDraft(group?.members.get('main.nex') ?? first)
+  } catch {
+    if (request===requestId) status('fileError','error')
+  }
 }
 
 function download(blob,name) {
@@ -466,9 +521,11 @@ function stem() {
 }
 $('export').onclick=()=>{
   for (const button of document.querySelectorAll('[data-save]')) {
-    button.hidden=button.dataset.save==='nxm' && !built?.track
+    button.hidden=(button.dataset.save==='nxm' && !built?.track) ||
+      (button.dataset.save==='nex.zip' && !built?.archive)
     button.disabled=button.dataset.save!=='nex' && !built
   }
+  $('archiveNames').textContent=built?.archive?.names.join(' · ') || ''
   $('exportHint').textContent=tr(built?'exportOk':'exportFirst')
   $('save').showModal()
 }
@@ -476,8 +533,8 @@ for (const button of document.querySelectorAll('[data-save]')) button.onclick=()
   const ext=button.dataset.save
   if (ext!=='nex' && !built) return
   const body=ext==='nex' ? draft.source : ext==='wasm' ? built.bytes :
-    ext==='nxm' ? writeScore(built.track) : built.c
-  const type=ext==='wasm' ? 'application/wasm' : 'text/plain;charset=utf-8'
+    ext==='nxm' ? writeScore(built.track) : ext==='nex.zip' ? built.archive.bytes : built.c
+  const type=ext==='wasm' ? 'application/wasm' : ext==='nex.zip' ? 'application/zip' : 'text/plain;charset=utf-8'
   download(new Blob([body],{type}),stem()+'.'+ext)
   $('save').close()
 }
@@ -511,6 +568,7 @@ function localize() {
   for (const node of document.querySelectorAll('[data-i]')) node.textContent=tr(node.dataset.i)
   for (const node of document.querySelectorAll('[data-label]')) node.setAttribute('aria-label',tr(node.dataset.label))
   for (const option of sample.options) if (Object.hasOwn(samples,option.value)) option.textContent=tr(option.value)
+  for (const group of sample.querySelectorAll('optgroup')) group.label=groupLabel(group.dataset.index)
   audio.localize()
   status(statusKey,statusKind,rawMessage)
   controls()

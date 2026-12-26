@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 import subprocess
 import tempfile
-from zipfile import ZipFile
+from zipfile import ZIP_STORED, ZipFile
 
 archive = Path('build/nex-sdk.zip')
 first = archive.read_bytes()
@@ -36,6 +36,17 @@ with tempfile.TemporaryDirectory() as temp:
     assert summary['ok'] and summary['modules'] == ['@math.nex']
     assert cli(root / 'examples/root.nex', '--run', '1764') == b'42\n'
 
+    entry = root / 'examples/main.nex'
+    assert cli(entry, '--run', '9') == b'315\n'
+    bundle = Path(temp) / 'turn.nex.zip'
+    assert cli(entry, '--pack', bundle) == b'main.nex\ncompass.nex\n'
+    with ZipFile(bundle) as z:
+        assert z.namelist() == ['main.nex', 'compass.nex'] and z.testzip() is None
+        for member in z.infolist():
+            assert member.compress_type == ZIP_STORED
+            assert member.date_time == (1980, 1, 1, 0, 0, 0)
+            assert z.read(member) == (entry.parent / member.filename).read_bytes()
+
     for test in json.loads((root / 'fixtures/conformance.json').read_text()):
         cli(root / 'examples' / test['file'], '-o', 'program.wasm')
         script = """
@@ -53,4 +64,4 @@ with tempfile.TemporaryDirectory() as temp:
     cli(root / 'examples/lens.nex', '-o', 'lens.elf')
     picture = subprocess.check_output(['./lens.elf'], cwd=temp, timeout=4)
     assert picture.startswith(b'P6\n320 192\n255\n') and len(picture) == 184335
-    print('PASS extracted SDK, Wasm vectors, library imports, audio and raster output')
+    print('PASS extracted SDK, project ZIP, Wasm vectors, library imports, audio and raster output')

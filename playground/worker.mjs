@@ -7,7 +7,7 @@ self.onmessage=({data})=>{
   try {
     let reply
     if (data.type==='run') {
-      const {output,frame}=compileProgram(data.source,data.input,new Map(data.library))
+      const {output,frame}=compileProgram(data.source,data.input,new Map(data.library),data.group)
       tick=frame
       reply=frame ? {...output,...frame()} : output
     } else {
@@ -16,6 +16,7 @@ self.onmessage=({data})=>{
     const transfers=[]
     if (reply.bytes) transfers.push(reply.bytes.buffer)
     if (reply.pixels) transfers.push(reply.pixels.buffer)
+    if (reply.archive) transfers.push(reply.archive.bytes.buffer)
     self.postMessage(reply,transfers)
   } catch (error) {
     self.postMessage({error:String(error.message || error).slice(0,500)})

@@ -36,7 +36,7 @@
       <button id="guide"><svg><use href="#book"/></svg><span data-i="guide"></span></button>
       <button id="open"><svg><use href="#folder"/></svg><span data-i="open"></span></button>
       <button id="export"><svg><use href="#down"/></svg><span data-i="export"></span></button>
-      <input type="file" id="file" accept=".nex,text/plain" hidden>
+      <input type="file" id="file" accept=".nex,text/plain" multiple hidden>
     </nav>
   </header>
 
@@ -142,6 +142,8 @@
     <p data-i="shortcuts"></p>
     <h3 data-i="music"></h3>
     <p data-i="soundHelp"></p>
+    <h3 data-i="project"></h3>
+    <p data-i="projectHelp"></p>
     <h3 data-i="privacy"></h3>
     <p data-i="local"></p>
     <details><summary>Apache License 2.0</summary><pre class="license">LICENSE_TEXT</pre></details>
@@ -152,6 +154,7 @@
       <button data-close data-label="close"><svg><use href="#close"/></svg></button>
     </div>
     <button data-save="nex"><strong>NEX</strong><span data-i="draft"></span><code>.nex</code></button>
+    <button data-save="nex.zip" hidden><strong data-i="project"></strong><span id="archiveNames"></span><code>.nex.zip</code></button>
     <button data-save="nxm" hidden><strong>NXM</strong><span data-i="scoreFile"></span><code>.nxm</code></button>
     <button data-save="wasm"><strong>WebAssembly</strong><span data-i="module"></span><code>.wasm</code></button>
     <button data-save="c"><strong>C11</strong><span data-i="generated"></span><code>.c</code></button>
