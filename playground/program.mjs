@@ -7,10 +7,11 @@ import {validateRaster} from '../core/raster.mjs'
 import {sampleScore} from '../core/score.mjs'
 import {W,H} from '../profiles/raster.mjs'
 import {parseScalar,callScalar} from '../core/scalar.mjs'
+import {DOCUMENT_SIZE,validateFilter,filterInstance} from '../core/filter.mjs'
 
 // This function and its returned frame callbacks run only in a dedicated
 // worker in the browser. The host can terminate an unbounded NEX loop.
-export function compileProgram(source,input,library,group) {
+export function compileProgram(source,input,library,group,documentBytes) {
   if (!source.trim()) throw SyntaxError('Write a function or select an example.')
   if (new TextEncoder().encode(source).length>MODULE_BYTES) throw RangeError('Source exceeds 8192 UTF-8 bytes.')
   const name=group ? localSourceName(group.name) : 'main.nex'
@@ -22,13 +23,15 @@ export function compileProgram(source,input,library,group) {
   const signature=entry.id+'('+entry.params.map(p=>p.type).join(', ')+') → '+entry.type
   const live=entry.id==='draw' || entry.id==='paint'
   const raster=entry.id==='pixel'
+  const filter=entry.id==='filter' && entry.params.some(p=>p.type==='buf')
+  if (filter) validateFilter(tree)
   const direct=entry.id==='draw'
   if (live) validateLive(tree)
   if (raster) {
     if (unit.length>6000) throw RangeError('The raster profile allows up to 6000 characters.')
     validateRaster(tree)
   }
-  const bufferSize=live ? direct ? DRAW_SIZE : STATE_SIZE : 0
+  const bufferSize=filter ? DOCUMENT_SIZE : live ? direct ? DRAW_SIZE : STATE_SIZE : 0
   const bytes=emitWasm(tree,{bufferSize})
   const output={bytes,c:emitC(tree),signature}
   if (group) output.archive=sourceArchive(unit,group.name)
@@ -39,6 +42,16 @@ export function compileProgram(source,input,library,group) {
     return {output:{...output,mode:'score',track:{bpm,pattern}}}
   }
   const module=new WebAssembly.Module(bytes)
+  if (filter) {
+    // When discovering a filter in a new draft, let the user provide its
+    // document before executing. A deliberately empty document is valid.
+    const options={...output,mode:'filter',argument:entry.params.length===4}
+    if (documentBytes!==undefined) {
+      const arg=options.argument ? parseScalar(input.trim() || '0','u32') : 0
+      options.result=filterInstance(module)(documentBytes,arg)
+    }
+    return {output:options}
+  }
   if (live) {
     const seed=parseScalar(input.trim() || '0','u32')
     const scene=liveInstance(module,direct,seed,{},detachedChannel)

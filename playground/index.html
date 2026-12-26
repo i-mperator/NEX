@@ -85,6 +85,41 @@
             <div id="roll" role="img" data-label="roll"></div>
             <div id="measure" role="group" data-label="bars"></div>
           </div>
+          <section id="documents" data-label="filter" hidden>
+            <div class="dataRow">
+              <label id="docName" for="docInput"></label>
+              <span id="docLength"></span>
+            </div>
+            <textarea id="docInput" rows="3" maxlength="8193" spellcheck="false" autocapitalize="off"
+                      autocorrect="off" autocomplete="off" aria-describedby="docLength"></textarea>
+            <div class="dataActions">
+              <input id="docPicker" type="file" hidden>
+              <button id="docLoad"><svg aria-hidden="true"><use href="#folder"/></svg><span data-i="loadData"></span></button>
+              <button id="docClear" data-i="clearData"></button>
+              <button id="docRun" class="primary" data-i="applyFilter"></button>
+            </div>
+            <div class="dataRow dataResult">
+              <label for="docView" data-i="docResult"></label>
+              <span id="docResultLength"></span>
+              <select id="docView">
+                <option id="viewText" value="text" data-i="viewText"></option>
+                <option value="hex">HEX</option>
+                <option id="viewCounts" value="counts" data-i="viewCounts"></option>
+              </select>
+            </div>
+            <pre id="docOutput" tabindex="0" role="region" data-label="docResult"></pre>
+            <div id="countPlot" hidden>
+              <canvas id="counts" width="768" height="193" aria-hidden="true"></canvas>
+              <div class="scale" aria-hidden="true"><span>00</span><span>40</span><span>80</span><span>C0</span><span>FF</span></div>
+              <input type="range" min="0" max="255" value="0" id="binIndex" data-label="binIndex">
+              <div class="dataRow">
+                <code id="binLabel"></code>
+                <span data-i="occurrences"></span>
+                <output id="binValue" for="binIndex"></output>
+              </div>
+            </div>
+            <button id="docSave" disabled><svg aria-hidden="true"><use href="#down"/></svg><span data-i="saveData"></span></button>
+          </section>
           <div id="number" hidden>
             <div class="radial" aria-hidden="true"></div>
             <code id="call"></code>
@@ -156,6 +191,8 @@
     <p data-i="shortcuts"></p>
     <h3 data-i="music"></h3>
     <p data-i="soundHelp"></p>
+    <h3 data-i="filter"></h3>
+    <p data-i="filterHelp"></p>
     <h3 data-i="project"></h3>
     <p data-i="projectHelp"></p>
     <h3 data-i="privacy"></h3>

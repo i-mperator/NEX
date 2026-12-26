@@ -42,8 +42,8 @@
     },
     "core/filter.mjs": {
       "role": "runtime",
-      "sha256": "04f3fc9414ebd7460333d7eb019f9907d6ce142deeaff4605751b5424fc88b18",
-      "size": 1304
+      "sha256": "500846bcdd0d126e30d25c0fcc32ce50b33c73774a16ab12ccbb268c7db14845",
+      "size": 1437
     },
     "core/frontend.mjs": {
       "role": "runtime",
@@ -232,8 +232,8 @@
     },
     "nexc": {
       "role": "cli",
-      "sha256": "f42501ddc73d2fe038c70f440501d57f5cfeb5bff9df7ba8858c2cd9a046b43d",
-      "size": 4750
+      "sha256": "5b70357affb8d56c40e85132d6dcc60408f79ff87c1f814785f18a06ed708d4d",
+      "size": 4679
     },
     "nexlib/canvas.nex": {
       "role": "library",
@@ -267,7 +267,7 @@
     },
     "package.json": {
       "role": "runtime",
-      "sha256": "b0434953534d2c6e667e793b9477269391ba36d3ffd0b223763160e10f32a909",
+      "sha256": "d4be1c2709bdf1adac77de8fab10d24b540321d5ba3ce1200e420d9b14fd34c4",
       "size": 339
     },
     "profiles/dsp.nex": {
@@ -297,13 +297,13 @@
     },
     "tools/project.mjs": {
       "role": "tool",
-      "sha256": "4dfc001b0b7cce6508b754f2ba35c037dd87e5ee55a3037751949ddd893fba93",
-      "size": 2156
+      "sha256": "b25ff932ccc3ec79d15fd0ac274720f7cc379834ba0e402a631550a6f8a58589",
+      "size": 2615
     },
     "tools/run.mjs": {
       "role": "tool",
-      "sha256": "5686151dd61f7eb44aca7628266452e1082dabf0026c7c1089db0eb361f9fd7a",
-      "size": 606
+      "sha256": "243975d58eee1ffafafd129dc652df1bd7337dd4bbbf9f2d948ca2ad37977d5d",
+      "size": 999
     },
     "tools/synth.mjs": {
       "role": "tool",
@@ -317,5 +317,5 @@
     }
   },
   "schema": 1,
-  "version": "0.3.0-dev.7"
+  "version": "0.3.0-dev.8"
 }

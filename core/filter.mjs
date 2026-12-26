@@ -3,15 +3,22 @@ import {emitWasm,detachedChannel} from './emit.mjs'
 
 export const DOCUMENT_SIZE=8192
 
-// One private input and a separate zeroed output, as in the OS. Execute
-// only trusted programs with finite loops when using this in-process API.
-export function filterProgram(source) {
-  const functions=parse(source)
+export function validateFilter(functions) {
   const entry=functions.at(-1)
   const types=entry.params.map(p=>p.type).join(',')
   if (entry.id!=='filter' || entry.type!=='u32' || !['buf,u32,buf','buf,u32,buf,u32'].includes(types))
     throw new SyntaxError('expected filter(buf,len,buf[,arg]) -> u32')
-  const module=new WebAssembly.Module(emitWasm(functions,{bufferSize:DOCUMENT_SIZE}))
+  return functions
+}
+
+export function filterProgram(source) {
+  const functions=validateFilter(parse(source))
+  return filterInstance(new WebAssembly.Module(emitWasm(functions,{bufferSize:DOCUMENT_SIZE})))
+}
+
+// A fresh instance gives each call a private input and a zeroed output.
+// Execute only trusted finite programs when using this in-process API.
+export function filterInstance(module) {
   return (input,arg=0)=>{
     if (!(input instanceof Uint8Array)) throw TypeError('expected bytes')
     if (input.length>DOCUMENT_SIZE) throw RangeError('input too large')

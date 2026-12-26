@@ -212,6 +212,131 @@ def desktop(browser):
     page.close()
 
 
+def documents(browser):
+    page = open_page(browser, 1440, 900, 'en-US')
+    pick = page.locator('#sample')
+    status = page.locator('#status')
+    editor = page.locator('#docInput')
+    result = page.locator('#docOutput')
+    mode = page.locator('#docView')
+    apply = page.locator('#docRun')
+    save = page.locator('#docSave')
+    picker = page.locator('#docPicker')
+
+    def upload(name, data):
+        picker.set_input_files({'name':name, 'mimeType':'application/octet-stream', 'buffer':data})
+
+    def output(root):
+        with page.expect_download() as waiting:
+            save.click()
+        path = root / waiting.value.suggested_filename
+        waiting.value.save_as(path)
+        return path.read_bytes()
+
+    pick.select_option('histogram')
+    expect(page.locator('#binLabel')).to_have_text('0x41 A')
+    expect(page.locator('#binValue')).to_have_text('3')
+    expect(editor).to_have_value('BANANA')
+    expect(page.locator('#docResultLength')).to_have_text('512 bytes')
+    page.locator('#binIndex').press('ArrowRight')
+    expect(page.locator('#binLabel')).to_have_text('0x42 B')
+    expect(page.locator('#binValue')).to_have_text('1')
+    capture(page, 'counts')
+    check_page(page)
+    mode.select_option('hex')
+    expect(result).to_contain_text('0080  00 00 03 00 01 00')
+    mode.select_option('counts')
+    data = bytes(range(256))*32
+    upload('all.bin',data)
+    expect(editor).to_have_attribute('readonly','')
+    expect(page.locator('#docName')).to_have_text('all.bin')
+    expect(page.locator('#docLength')).to_have_text('8192 / 8192 bytes')
+    expect(save).to_be_disabled()
+    apply.click()
+    expect(page.locator('#binValue')).to_have_text('32')
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        (root/'input.bin').write_bytes(data)
+        expected = subprocess.check_output(['./nexc', 'examples/histogram.nex',
+                                            '--filter', root/'input.bin'], timeout=6)
+        assert output(root) == expected == b'\x20\x00'*256
+        upload('large.bin',data+b'x')
+        expect(status).to_contain_text('8,192 bytes')
+        expect(page.locator('#docName')).to_have_text('all.bin')
+        pick.select_option('caps')
+        expect(result).to_contain_text('ПРИВЕТ, МИР!')
+        editor.fill('<img src=x> hello, ё!')
+        expect(save).to_be_disabled()
+        apply.click()
+        expect(result).to_have_text('<IMG SRC=X> HELLO, Ё!')
+        expect(result.locator('img')).to_have_count(0)
+        assert output(root) == '<IMG SRC=X> HELLO, Ё!'.encode()
+        editor.fill('я'*4097)
+        apply.click()
+        expect(status).to_contain_text('8,192 bytes')
+        expect(save).to_be_disabled()
+        page.locator('#docClear').click()
+        apply.click()
+        expect(result).to_have_text('The output is empty.')
+        assert output(root) == b''
+        pick.select_option('histogram')
+        expect(page.locator('#docName')).to_have_text('all.bin')
+        expect(save).to_be_disabled()
+        page.locator('#restore').click()
+        page.locator('#confirmRestore').click()
+        expect(editor).to_have_value('BANANA')
+        expect(page.locator('#binValue')).to_have_text('3')
+        code = b'fn filter(a:buf,n:u32,b:buf,k:u32)->u32{copy(b,0,a,0,n);write(b,n,k);return n+1;}'
+        page.locator('#file').set_input_files({'name':'test.nex','mimeType':'text/plain','buffer':code})
+        expect(status).to_contain_text('Review')
+        expect(page.locator('#documents')).to_be_hidden()
+        page.locator('#run').click()
+        expect(status).to_contain_text('Apply to process')
+        expect(editor).to_have_value('')
+        expect(save).to_be_disabled()
+        page.locator('#input').fill('0xff')
+        upload('mixed.dat',b'\0\x80\xff\r\n')
+        expect(page.locator('#docName')).to_have_text('mixed.dat')
+        apply.click()
+        expect(result).to_contain_text('00 80 FF 0D 0A FF')
+        assert output(root) == b'\0\x80\xff\r\n\xff'
+        page.locator('#source').fill('fn filter(p:buf,n:u32,q:buf)->u32{while true{}return 0;}')
+        apply.click()
+        expect(status).to_contain_text('Time limit reached',timeout=5500)
+        expect(save).to_be_disabled()
+        expect(page.locator('#docName')).to_have_text('mixed.dat')
+        # A document is separate from project members and compiled code.
+        entry = b'use "size.nex"; fn filter(a:buf,n:u32,b:buf)->u32{copy(b,0,a,0,size(n));return n;}'
+        helper = b'fn size(n:u32)->u32{return n;}'
+        page.locator('#file').set_input_files([
+            {'name':'main.nex', 'mimeType':'text/plain', 'buffer':entry},
+            {'name':'size.nex', 'mimeType':'text/plain', 'buffer':helper},
+        ])
+        expect(status).to_contain_text('Project opened')
+        page.locator('#run').click()
+        expect(status).to_contain_text('Apply to process')
+        expect(editor).to_have_value('')
+        payload = b'only in the document\x00\xff'
+        upload('local.bin',payload)
+        expect(page.locator('#docName')).to_have_text('local.bin')
+        apply.click()
+        expect(save).to_be_enabled()
+        assert output(root) == payload
+        zipped = download(page, 'nex.zip', root)
+        with ZipFile(zipped) as archive:
+            assert archive.namelist() == ['main.nex', 'size.nex']
+            assert archive.read('main.nex') == entry
+            assert archive.read('size.nex') == helper
+        assert payload not in zipped.read_bytes()
+        (root/'payload.bin').write_bytes(payload)
+        assert subprocess.check_output(['./nexc', zipped, '--filter', root/'payload.bin'],
+                                       timeout=6) == payload
+        pick.select_option('calc')
+        expect(result).to_have_text('42')
+        check_page(page)
+    page.close()
+
+
 def projects(browser):
     page = open_page(browser, 1280, 800, 'en-US')
     pick = page.locator('#sample')
@@ -472,6 +597,17 @@ def mobile(browser):
     page.set_viewport_size({'width': 320, 'height': 720})
     check_page(page)
     page.set_viewport_size({'width': 390, 'height': 844})
+    page.locator('#sample').select_option('histogram')
+    expect(page.locator('#binValue')).to_have_text('3')
+    page.locator('#docInput').fill('ёлка')
+    page.locator('#docRun').tap()
+    expect(page.locator('#docLength')).to_have_text('8 / 8192 байт')
+    expect(page.locator('#binValue')).to_have_text('3')
+    capture(page, 'counts-mobile')
+    check_page(page)
+    page.set_viewport_size({'width': 320, 'height': 720})
+    check_page(page)
+    page.set_viewport_size({'width': 390, 'height': 844})
     page.locator('#sample').select_option('rain')
     expect(page.locator('#bar')).to_have_text('Такт 1 / 16')
     page.locator('#measure button').last.tap()
@@ -500,6 +636,7 @@ with sync_playwright() as p:
     browser = p.chromium.launch(executable_path=os.environ.get('CHROME') or p.chromium.executable_path)
     try:
         desktop(browser)
+        documents(browser)
         projects(browser)
         mobile(browser)
         music(browser)
@@ -507,4 +644,4 @@ with sync_playwright() as p:
         browser.close()
 assert not errors, errors
 assert not requests, requests
-print('PASS offline NEX Playground, project isolation, ZIP parity, draft recovery, worker limits, input, score export, Web Audio and layouts')
+print('PASS offline NEX Playground, document filters, project isolation, ZIP parity, draft recovery, worker limits, input, score export, Web Audio and layouts')

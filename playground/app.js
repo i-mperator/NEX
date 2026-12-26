@@ -22,7 +22,7 @@ const strings={
   module:['Compiled module for a compatible host','Модуль для совместимой среды'],
   generated:['Source for a C11 toolchain','Исходный код на C11'],
   close:['Close','Закрыть'], cancel:['Cancel','Отмена'], revert:['Restore the original text?','Вернуть исходный текст?'],
-  discard:['This will discard changes to the current program and its input.','Правки кода и параметры этой программы будут потеряны.'],
+  discard:['This will discard changes to the current program, input and document.','Правки кода, параметры и документ этой программы будут сброшены.'],
   first:['Edit and run','Редактирование и запуск'],
   how:['Run compiles the last function. For a number or a boolean, enter comma-separated arguments in Input. Try root with 1764, or paste the example below and try 12.',
        'Запуск вызывает последнюю функцию. Для чисел и логических значений укажи аргументы через запятую. Попробуй root с 1764 или вставь пример ниже и введи 12.'],
@@ -37,6 +37,21 @@ const strings={
   compile:['Compiling…','Компиляция…'], waiting:['Waiting for input','Ожидание ввода'],
   stale:['Previous output','Прошлый запуск'], stopped:['Stopped. Run to restart.','Остановлено. Нажми «Запустить» для перезапуска.'],
   edited:['Draft changed. Run to update the result.','Код или ввод изменён. Нажми «Запустить», чтобы обновить результат.'],
+  filter:['Document filter','Фильтр'], histogram:['Byte counts','Гистограмма байтов'],
+  caps:['Uppercase','Заглавные буквы'], tidy:['Trim line ends','Концы строк'],
+  stats:['Text statistics','Объём текста'], calc:['Calculator','Калькулятор'],
+  filterHint:['Edit the text or load up to 8,192 bytes. Apply to run the filter. Downloads keep the exact output bytes.',
+              'Введи текст или выбери файл до 8192 байт. Нажми «Пуск». Сохраняются точные байты результата.'],
+  filterHelp:['Try Byte counts with BANANA. Byte 0x41 occurs three times. The slider follows the chart from 00 to FF. Load data opens a file as read-only bytes. Clear returns to text. Each draft has its own input in this tab.',
+              'Выбери «Гистограмма байтов». В BANANA байт 0x41 встречается три раза. Ползунок показывает частоту от 00 до FF. Кнопка «Файл» читает байты без изменений. «Очистить» возвращает ввод текста. У каждого черновика свой ввод.'],
+  docText:['Input text','Исходный текст'], loadData:['Load data','Файл'], clearData:['Clear','Очистить'],
+  applyFilter:['Apply','Пуск'], docResult:['Output','Результат'], viewText:['Text','Текст'],
+  viewCounts:['Counts · u16','Частоты · u16'], saveData:['Save output','Сохранить результат'],
+  binIndex:['Byte value','Значение байта'], occurrences:['Occurrences','Вхождений'],
+  docLimit:['A document can be at most 8,192 bytes.','Документ должен занимать не больше 8192 байт.'],
+  docReadError:['Cannot read the selected file.','Не удалось прочитать файл.'],
+  docReady:['Apply to process this document.','Нажми «Пуск» для обработки документа.'],
+  docEmpty:['The output is empty.','Пустой результат.'], argument:['Argument','Параметр'],
   live:['Live','Сцена'], raster:['Raster','Графика'], scalar:['Value','Значение'],
   idle:['Ready','Готово'], ok:['Compiled to WebAssembly','Собрано в WebAssembly'], done:['Program finished','Программа завершена'],
   paused:['Paused','Пауза'], timeout:['Time limit reached. Check the loops, then run again.','Время вышло. Проверь циклы и запусти снова.'],
@@ -157,7 +172,7 @@ function highlight() {
   $('highlight').replaceChildren(layer)
   const n=encoder.encode(text).length
   $('size').textContent=n+' / 8192 '+tr('bytes')
-  $('dirty').hidden=draft.source===draft.original && draft.input===draft.initial
+  $('dirty').hidden=draft.source===draft.original && draft.input===draft.initial && !documents.dirty
   $('restore').disabled=$('dirty').hidden
   moveEditor()
   position()
@@ -190,6 +205,11 @@ const blobURL=URL.createObjectURL(new Blob([workerSource],{type:'text/javascript
 const context=screenCanvas.getContext('2d',{alpha:false})
 const audio=musicPanel({get:$,tr,mixer,table,patterns:songPatterns,failed:()=>status('audioError','error')})
 let imageData
+const documents=documentPanel({
+  get:$,tr,changed:editDraft,status,limit:DOCUMENT_SIZE,
+  run:()=>$('run').click(),
+  save:(bytes,ext)=>download(new Blob([bytes],{type:'application/octet-stream'}),stem()+'-result.'+ext)
+})
 const canPlay=()=>Boolean(worker && built?.mode==='live')
 function controls() {
   const live=canPlay()
@@ -200,10 +220,12 @@ function controls() {
   $('run').querySelector('span').textContent=runLabel
   $('mobileRun').setAttribute('aria-label',runLabel)
   $('controls').hidden=shown?.mode!=='live'
-  $('transport').hidden=shown?.mode==='score' || shown?.mode==='scalar'
+  $('transport').hidden=documents.visible || shown?.mode==='score' || shown?.mode==='scalar'
+  $('docRun').textContent=tr(building?'stop':'applyFilter')
+  input.disabled=built?.mode==='filter' && !built.argument
   $('scoreActions').hidden=!built?.track
   if (!built?.track) $('toGarden').hidden=true
-  $('inputLabel').textContent=shown?.mode==='score' ? 'BPM' : tr('input')
+  $('inputLabel').textContent=shown?.mode==='score' ? 'BPM' : tr(documents.visible?'argument':'input')
   for (const button of $('voices').children) button.disabled=!live
   $('png').disabled=!(built && shown?.picture)
   $('mode').toggleAttribute('data-stale',Boolean(shown && !built))
@@ -213,7 +235,7 @@ function controls() {
   const relay=example && active==='relay', pond=example && active==='koi'
   $('pond').hidden=!pond
   for (const button of $('pond').children) button.disabled=!live
-  $('hint').textContent=shown ? tr((example ? active : shown.mode)+'Hint') : ''
+  $('hint').textContent=documents.visible ? tr('filterHint') : shown ? tr((example ? active : shown.mode)+'Hint') : ''
   $('buttonLabel').textContent=tr(relay?'stages':pond?'drops':'touch')
   $('voices').setAttribute('aria-label',tr(relay?'chooseLevel':pond?'dropKeys':'voices'))
   $('signature').textContent=shown?.signature ?? ''
@@ -291,9 +313,10 @@ function receive(data) {
   busy=building=false
   if (data.error) return fail('worker',data.error)
   if (data.mode) {
-    built={bytes:data.bytes,c:data.c,mode:data.mode,track:data.track,archive:data.archive}
+    built={bytes:data.bytes,c:data.c,mode:data.mode,track:data.track,archive:data.archive,argument:data.argument}
+    documents.present(data,active==='histogram' && draft.source===draft.original)
     shown={mode:data.mode,width:data.width,height:data.height,frame:0,signature:data.signature,picture:false}
-    screenCanvas.hidden=data.mode==='scalar' || data.mode==='score'
+    screenCanvas.hidden=documents.visible || data.mode==='scalar' || data.mode==='score'
     $('number').hidden=data.mode!=='scalar'
     $('score').hidden=data.mode!=='score'
     audio.open(data.mode,draft.name,data.track)
@@ -311,7 +334,7 @@ function receive(data) {
   waiting=Boolean(data.waiting)
   if (data.done || shown.mode!=='live') {
     dispose()
-    status(data.done?'done':'ok')
+    status(data.mode==='filter' && !data.result ? 'docReady' : data.done?'done':'ok')
     controls()
     return
   }
@@ -326,6 +349,8 @@ function runProgram() {
   dispose()
   built=null
   paused=reduced.matches
+  documents.invalidate()
+  if (documents.visible && documents.tooLarge) return fail('docLimit')
   if (!draft.source.trim()) return fail('empty')
   if (encoder.encode(draft.source).length>MODULE_BYTES) return fail('limit')
   building=true
@@ -340,7 +365,8 @@ function runProgram() {
     }
     const group=draft.group && {name:draft.name,modules:[...draft.group.members]
       .filter(([,id])=>id!==active).map(([name,id])=>[name,drafts.get(id).source])}
-    request({type:'run',source:draft.source,input:draft.input,library,group})
+    const documentBytes=documents.visible ? documents.bytes : undefined
+    request({type:'run',source:draft.source,input:draft.input,library,group,documentBytes})
   } catch { fail('worker') }
 }
 $('run').onclick=()=>{
@@ -442,6 +468,7 @@ screenCanvas.onpointerdown=screenCanvas.onpointermove=point
 screenCanvas.onpointerleave=()=>{ $('coord').textContent='' }
 
 function editDraft() {
+  documents.invalidate()
   draft.source=source.value
   draft.input=input.value
   audio.close()
@@ -470,6 +497,7 @@ function selectDraft(id,reset=false) {
   draft=drafts.get(id)
   active=sample.value=id
   if (reset) Object.assign(draft,{source:draft.original,input:draft.initial,top:0,left:0,start:0,end:0})
+  documents.attach(draft,id,reset)
   $('filename').textContent=draft.name
   source.value=draft.source
   input.value=draft.input
@@ -478,11 +506,11 @@ function selectDraft(id,reset=false) {
   source.scrollLeft=draft.left
   highlight()
   $('number').hidden=$('score').hidden=true
-  screenCanvas.hidden=false
+  screenCanvas.hidden=documents.visible
   context.clearRect(0,0,screenCanvas.width,screenCanvas.height)
   controls()
   if (!Object.hasOwn(samples,id)) status(draft.group?'projectOpen':'imported','draft')
-  else if (draft.source!==draft.original || (draft.group && [...draft.group.members.values()]
+  else if (documents.dirty || draft.source!==draft.original || (draft.group && [...draft.group.members.values()]
     .some(key=>drafts.get(key).source!==drafts.get(key).original))) status('edited','draft')
   else runProgram()
 }
@@ -592,6 +620,7 @@ function localize() {
   for (const option of sample.options) if (Object.hasOwn(samples,option.value)) option.textContent=tr(option.value)
   for (const group of sample.querySelectorAll('optgroup')) group.label=groupLabel(group.dataset.index)
   audio.localize()
+  documents.localize()
   status(statusKey,statusKind,rawMessage)
   controls()
   if (draft) highlight()

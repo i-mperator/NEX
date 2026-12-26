@@ -20,6 +20,7 @@ Open `build/nex-playground.html` in a current browser with JavaScript, Web Worke
 |---|---|---|
 | [Star Garden](../examples/garden.nex) | Tap the screen, press 1 through 8 or focus the screen and press Space. | One of eight flowers grows, lights up or changes color with the sky. |
 | [Koi Pond](../examples/koi.nex) | Drag across the pond or press 1 through 8. | Waves cross the pond. Change the light with Space, or use Enter to toggle rain. |
+| [Byte counts](../examples/histogram.nex) | Choose HEX or move the slider from `A` to `B`. | The count changes from 3 to 1 in `BANANA`. |
 | [Relay](../examples/relay.nex) | Tap a cell to toggle its row and column. Use Enter or **?** for a hint. | Light all 16 cells. Space plays the highlighted cell or advances after a win. |
 | [Compass](../examples/compass.nex) | Try `6`, `9` and `3` as direction bits. | A `match` expression returns 45°, 225° and 360 (conflicting directions). |
 | [Quarter turn](../examples/main.nex) | Run with `6`, then choose **Export → Project**. | The result is 135°. The ZIP contains `main.nex` and `compass.nex`. |
@@ -30,6 +31,18 @@ Open `build/nex-playground.html` in a current browser with JavaScript, Web Worke
 **Run** or **Ctrl/⌘ + Enter** compiles the active draft. Input holds a seed for live programs or comma-separated arguments for a scalar call. Zero-argument functions take an empty input. Raster programs ignore this field. Select a different example and come back to continue a draft. Restoring the original text requires confirmation.
 
 The final function determines the profile. See [runtime profiles](profiles.md) for the signatures of `draw`, `update` and `paint`, `pixel` and `score`. Other entry points must accept and return only `u32`, `i32` or `bool`. Focus a live screen for arrows, Space, Enter, R and keys 1 through 8. Pause stops the clock. Step and explicit input advance a paused program. With reduced motion enabled, live scenes start paused.
+
+## Document filters
+
+Select **Byte counts**. The built-in example runs on `BANANA` and selects byte `0x41`. Each of the 256 bars represents one byte value. Click a bar or focus the slider and use the arrow keys to inspect an exact count. The chart reads the same [512-byte table](cli.md#filter-a-document) that the CLI and the [NEXUS workshop](https://github.com/i-mperator/NEXUS-OS/blob/main/docs/OS.md#inspect-a-document) can save.
+
+1. Choose **Uppercase**, **Text statistics**, **Trim line ends** or **Calculator** to try a different program. Edit the sample text and press **Apply**. Text input uses UTF-8. Count bytes rather than characters when checking the 8,192-byte limit.
+2. **Load data** reads a file as bytes and displays a read-only hex view. The program waits for **Apply**. Use **Clear** to switch back to text. An empty document is valid.
+3. **Save output** downloads the exact result. HEX shows eight bytes per row with a hexadecimal offset. Text is available for valid UTF-8 without unsupported control characters. **Counts · u16** interprets any 512-byte result as 256 little-endian counters.
+
+For your own [filter](profiles.md#filters), open the source and review it. The first **Run** compiles the function and opens an empty input area. A fourth `u32` parameter enables **Argument**. Choose the document and press **Apply** to execute. The filter can copy input bytes into the result, so review the program before giving it sensitive data.
+
+The current tab keeps a separate input for each draft. Editing the input or program invalidates its previous result. Restoring a draft also restores its sample data. Project exports contain source files only. Save the document separately before reloading the page.
 
 ## Koi Pond
 
@@ -77,7 +90,7 @@ Each selection forms a separate group of up to nine files. Imports see that grou
 - Export saves the current source. WebAssembly and C11 exports require a successful run of that exact draft. The generated code may need profile-specific host functions. Inspect native code and run it only in a trusted environment.
 - Drafts live in the current tab. Closing it or reloading the page loses unsaved work. The PNG button captures the last frame at its native resolution.
 - Execution takes place in a worker. The UI can cancel a build, and a time limit stops a non-returning call. A timeout can also mean the browser or device was slow. A failed build leaves the previous result marked as stale. Use **Go to error** for diagnostics with a line and column.
-- Programs have no user file access, channel partner or direct access to an audio device. The browser does not emulate guest scheduling, storage or the native compiler's size limit.
+- Programs can receive a document selected in the editor. They cannot open paths, connect to a channel partner or control an audio device directly. The browser does not emulate guest scheduling, storage or the native compiler's size limit.
 
 ## Verify the UI
 

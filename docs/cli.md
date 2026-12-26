@@ -31,6 +31,23 @@ The three results are `42`, `55` and `5`. The final function may take zero or mo
 
 The host instantiates WebAssembly in a separate Node process with a three-second timeout, including loading and compilation. Host devices and peer channels are detached. Use the [profile tools](profiles.md) for graphics, music, paired programs and byte filters. Native output still requires a trusted execution environment.
 
+## Filter a document
+
+Write the result to a new path. A shell opens a redirected file before it starts the compiler, so choosing the input path as the destination can destroy the input.
+
+```sh
+printf BANANA > letters.txt
+./nexc examples/caps.nex --filter letters.txt
+./nexc examples/histogram.nex --filter letters.txt > counts.bin
+node -e "const b = require('node:fs').readFileSync('counts.bin'); console.log(b.length, b.readUInt16LE(2 * 65))"
+```
+
+The first filter returns `BANANA` without appending a newline. The last command prints `512 3`. Each of the 256 counters takes two bytes. Offset 130 holds the count for the letter `A`. For a graphical view, open [Byte counts in Playground](playground.md#document-filters).
+
+Use `./nexc program.nex --filter input.bin 42` to supply an optional unsigned 32-bit argument. It defaults to zero. A [project archive](#reopen-a-project) can replace `program.nex`. The document is always a separate file.
+
+The [filter profile](profiles.md#filters) accepts 0–8,192 bytes. The CLI reads at most 8,193 bytes to detect overflow. A child process loads the program, compiles it to Wasm and runs it within a three-second deadline. If loading fails, execution traps, the result is too large or the deadline expires, the CLI exits unsuccessfully with a diagnostic on standard error and no result bytes on standard output. Shell redirection can still create an empty file.
+
 ## Pack a source project
 
 ```sh

@@ -59,7 +59,14 @@ jobs:
       - name: Build sample programs
         run: make -j1 all
       - name: Run compiler and documentation tests
-        run: make -j1 test-host
+        shell: bash
+        run: |
+          set -o pipefail
+          if ! make -j1 test-host 2>&1 | tee "$RUNNER_TEMP/host.log"; then
+            # Keep annotations to repository paths and line numbers.
+            sed -nE 's#^.*/(tests/[a-zA-Z0-9_-]+\.mjs):([0-9]+):[0-9]+.*$#::error file=\1,line=\2::Compiler test failed. See the job log.#p' "$RUNNER_TEMP/host.log" | sort -u | sed -n '1,10p'
+            exit 1
+          fi
       - name: Verify the isolated SDK and source archive
         run: make -j1 test-sdk
       - name: Test the offline playground in Chromium
@@ -74,7 +81,11 @@ jobs:
           fi
           curl --fail --silent --show-error --retry 2 -o build/axe.js https://cdn.jsdelivr.net/npm/axe-core@4.13.0/axe.min.js
           echo 'c24f097bd2f451d4f933e8bc7d8d539f8672a2ebcb5cc9f9f3eec8ca9470a0c1  build/axe.js' | sha256sum -c
-          make -j1 test-playground
+          set -o pipefail
+          if ! make -j1 test-playground 2>&1 | tee "$RUNNER_TEMP/browser.log"; then
+            sed -nE 's#^  File "[^"]*/(tests/playground\.py)", line ([0-9]+), in [a-zA-Z0-9_]+$#::error file=\1,line=\2::Playground test failed. See the job log.#p' "$RUNNER_TEMP/browser.log" | sort -u | sed -n '1,10p'
+            exit 1
+          fi
       - name: Save browser audit screenshots
         if: always() && matrix.node == 24 && github.event_name == 'push'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

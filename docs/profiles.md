@@ -10,6 +10,9 @@ Implement `fn filter(src:buf, n:u32, dst:buf)->u32`, optionally with a fourth `u
 - [stats.nex](../examples/stats.nex) counts text properties.
 - [tidy.nex](../examples/tidy.nex) normalizes spacing.
 - [calc.nex](../examples/calc.nex) evaluates arithmetic in a text filter.
+- [histogram.nex](../examples/histogram.nex) counts all 256 byte values, including zero. It returns 512 bytes of little-endian `u16` counters in ascending byte order.
+
+The [command line](cli.md#filter-a-document) and [Playground](playground.md#document-filters) share the Wasm binding in [core/filter.mjs](../core/filter.mjs). Each call starts with new linear memory. Input begins at offset 0, the zeroed output at 8,192. The binding returns exactly the prefix specified by the result length, including any embedded zeros. The in-process JavaScript API has no deadline of its own. Use it only for trusted, terminating programs.
 
 ## Paired programs
 

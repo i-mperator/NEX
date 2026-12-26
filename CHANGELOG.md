@@ -6,6 +6,8 @@ Changes here describe work on the development branch. Version identifiers and re
 
 ### Added
 
+- [Document filters in Playground](docs/playground.md#document-filters) with five examples, separate file input, hex output and interactive byte counts.
+
 - [Koi Pond](docs/playground.md#koi-pond), an interactive NEX example with signed height fields, touch controls and eight music inputs.
 
 - [Fixed-size array fields](docs/NEX.md#fixed-size-array-fields), checked subscripts and `countof` in C11 and Wasm. The SDK includes a [binary histogram filter](examples/histogram.nex).
@@ -25,6 +27,8 @@ Changes here describe work on the development branch. Version identifiers and re
 - Shared conformance examples for Wasm and NEXUS OS, and English documentation for the language and host profiles.
 
 ### Changed
+
+- [CLI filters](docs/cli.md#filter-a-document) use bounded input reads and a supervised Wasm process. Traps and timeouts discard the entire result.
 
 - Shared raster constants and the portable mixer live with the compiler. Host builds and tests no longer require OS sources or QEMU.
 - Imported functions are checked before unreachable library code is omitted. Standalone function calls retain their side effects.
