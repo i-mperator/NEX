@@ -1,6 +1,6 @@
 # Versioning and release checklist
 
-The current development line is `0.3.0-dev.1`. It identifies a pre-release source snapshot. It carries no guarantee of a published package, stable ABI or supported release series. The package is private in npm metadata to prevent accidental registry publication.
+The current development line is `0.3.0-dev.2`. It identifies a pre-release source snapshot. It carries no guarantee of a published package, stable ABI or supported release series. The package is private in npm metadata to prevent accidental registry publication.
 
 ## Version boundaries
 

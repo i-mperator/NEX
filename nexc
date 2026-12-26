@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import { readFileSync, writeFileSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
 import { spawnSync } from 'node:child_process'
 import { rasterTree } from './core/raster.mjs'
 import { emitRasterELF } from './core/elf.mjs'
@@ -10,7 +11,31 @@ import { emitC, emitWasm } from './core/emit.mjs'
 
 const [input, flag, output, ...extra] = process.argv.slice(2)
 try {
-  if (input?.endsWith('.nxa') && flag==='-o' && output?.endsWith('.gif') && extra.length<=1) {
+  if (input==='--help' && !flag) {
+    console.log(`NEX compiler
+  nexc FILE.nex --check [--json]          Resolve imports and check types
+  nexc FILE.nex --run [ARGS...]           Call the final scalar function in Wasm
+  nexc FILE.nex -o OUTPUT.c|.o|.wasm|.elf
+  nexc FILE.nex --filter FILE [number]
+  nexc FILE.nex --pair OTHER.nex [x [y]]
+  nexc FILE.nex -o TRACK.nxm|.wav [BPM]
+  nexc TRACK.nxm -o TRACK.wav [BPM]
+  nexc ART.nxa -o ANIMATION.gif [BPM]`)
+  } else if (input==='--version' && !flag) {
+    console.log(JSON.parse(readFileSync(new URL('./package.json',import.meta.url),'utf8')).version)
+  } else if (input && flag==='--check' && (output===undefined || output==='--json') && !extra.length) {
+    const {check}=await import('./tools/check.mjs')
+    check(input,output==='--json')
+  } else if (input && flag==='--run') {
+    const helper=fileURLToPath(new URL('./tools/run.mjs',import.meta.url))
+    const args=output===undefined ? [] : [output,...extra]
+    const result=spawnSync(process.execPath,[helper,input,...args],
+      {encoding:'utf8',timeout:3000,killSignal:'SIGKILL',maxBuffer:65536})
+    if (result.error?.code==='ETIMEDOUT') throw Error('scalar execution timed out after 3 seconds')
+    if (result.error) throw result.error
+    if (result.status!==0) throw Error(result.stderr.trim() || 'scalar execution failed')
+    process.stdout.write(result.stdout)
+  } else if (input?.endsWith('.nxa') && flag==='-o' && output?.endsWith('.gif') && extra.length<=1) {
     const {animationGif}=await import('./core/animation.mjs')
     writeFileSync(output,animationGif(readFileSync(input),Number(extra[0]??104)),{flag:'wx'})
   } else if (input && flag==='-o' && (output?.endsWith('.nxm') || output?.endsWith('.wav')) && extra.length<=1) {
@@ -35,7 +60,7 @@ try {
 }
 function compile() {
   if (!input || flag !== '-o' || !output || extra.length)
-    throw Error('usage: ./nexc program.nex -o out.c|out.o|out.wasm|out.elf or -o track.nxm|track.wav [BPM] or art.nxa -o out.gif [BPM] or --filter FILE [number] or --pair OTHER [x [y]]')
+    throw Error('usage: ./nexc program.nex --check | --run [args...] | -o output (see ./nexc --help)')
   const source = readProject(input)
   const tree = output.endsWith('.elf') ? rasterTree(source) : parse(source)
   if (output.endsWith('.elf')) writeFileSync(output,emitRasterELF(tree),{mode:0o755})

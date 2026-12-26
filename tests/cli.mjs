@@ -1,0 +1,79 @@
+import assert from 'node:assert/strict'
+import {test} from 'node:test'
+import {spawnSync} from 'node:child_process'
+import {mkdtempSync,readFileSync,readdirSync,rmSync,writeFileSync} from 'node:fs'
+import {tmpdir} from 'node:os'
+import {join} from 'node:path'
+
+function command(...args) {
+  const result=spawnSync('./nexc',args,{encoding:'utf8',timeout:8500})
+  assert.ifError(result.error)
+  assert.equal(result.signal,null)
+  return result
+}
+function output(...args) {
+  const result=command(...args)
+  assert.equal(result.status,0,result.stderr)
+  assert.equal(result.stderr,'')
+  return result.stdout.trim()
+}
+
+test('the CLI reports a version and checks a program without running it',()=>{
+  assert.equal(output('--version'),JSON.parse(readFileSync('package.json')).version)
+  assert.match(output('--help'),/--run/)
+  assert.equal(output('examples/root.nex','--check'),'OK run(n:u32) -> u32')
+  assert.deepEqual(JSON.parse(output('examples/root.nex','--check','--json')),{
+    ok:true,file:'examples/root.nex',modules:['@math.nex'],
+    entry:{name:'run',params:[{name:'n',type:'u32'}],result:'u32'}
+  })
+  assert.equal(output('examples/root.nex','--run','1764'),'42')
+  assert.equal(output('examples/fib.nex','--run','0x0_a'),'55')
+  assert.equal(output('examples/lantern.nex','--run','0b1111_0001'),'5')
+})
+
+test('machine-readable errors locate the source unit and produce no build files',t=>{
+  const dir=mkdtempSync(join(tmpdir(),'nex-check-'))
+  t.after(()=>rmSync(dir,{recursive:true,force:true}))
+  const path=join(dir,'check.nex')
+  writeFileSync(path,'use "helper.nex"; fn f()->u32{return 42;}')
+  writeFileSync(join(dir,'helper.nex'),'fn g()->u32 {\n    return missing;\n}')
+  const result=command(path,'--check','--json')
+  assert.equal(result.status,1)
+  assert.equal(result.stderr,'')
+  assert.deepEqual(JSON.parse(result.stdout),{ok:false,
+    diagnostic:{file:'helper.nex',line:2,column:12,message:'unknown variable missing'}})
+  writeFileSync(path,'fn g()->u32 {return true;}')
+  const root=command(path,'--check','--json')
+  assert.equal(root.status,1)
+  assert.equal(JSON.parse(root.stdout).diagnostic.file,path)
+  const missing=command(join(dir,'missing.nex'),'--check','--json')
+  assert.equal(missing.status,1)
+  assert.equal(JSON.parse(missing.stdout).ok,false)
+  assert.deepEqual(readdirSync(dir).sort(),['check.nex','helper.nex'])
+})
+
+test('scalar calls share typed input validation and can be interrupted',t=>{
+  const dir=mkdtempSync(join(tmpdir(),'nex-run-'))
+  t.after(()=>rmSync(dir,{recursive:true,force:true}))
+  const file=join(dir,'program with spaces.nex')
+  const run=(...args)=>output(file,'--run',...args)
+  writeFileSync(file,'fn test(n:i32,b:bool)->i32{return b ? n : -n;}')
+  assert.equal(run('-37','false'),'37')
+  assert.equal(run('-2_147_483_648','1'),'-2147483648')
+  for(const args of [['--run','0','2'],['--run'],['--run','2147483648','true'],['--check','bad']]) {
+    const result=command(file,...args)
+    assert.equal(result.status,1)
+    assert.equal(result.stdout,'')
+    assert.doesNotMatch(result.stderr,/at file:/)
+  }
+  writeFileSync(file,'fn value()->bool{return 17<21;}')
+  assert.equal(run(),'true')
+  writeFileSync(file,'fn f(n:u32)->u32{return n;}')
+  assert.equal(run('0xffff_ffff'),'4294967295')
+  assert.equal(command(file,'--run','4294967296').status,1)
+  writeFileSync(file,'fn wait()->u32{while true {} return 1;}')
+  assert.match(output(file,'--check'),/OK wait/)
+  const timeout=command(file,'--run')
+  assert.equal(timeout.status,1)
+  assert.match(timeout.stderr,/timed out/)
+})

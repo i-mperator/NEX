@@ -40,6 +40,16 @@ fn run(n:u32)->u32 {
 ```
 
 ```sh
+./nexc examples/root.nex --check
+./nexc examples/root.nex --run 1764
+```
+
+The [checker](docs/cli.md) prints the function signature. The second command prints **`42`**. Try `1763` to get `41`. The [guest walkthrough](docs/integration.md#shared-examples) runs the same source through the independent compiler inside NEXUS OS.
+
+<details>
+<summary>Compile and call the WebAssembly module directly</summary>
+
+```sh
 mkdir -p build
 ./nexc examples/root.nex \
   -o build/root.wasm
@@ -57,7 +67,7 @@ WebAssembly.instantiate(code)
 JS
 ```
 
-You should see **`42`**. Try `1763` to get `41`. The [guest walkthrough](docs/integration.md#shared-examples) runs the same source through the independent compiler inside NEXUS OS.
+</details>
 
 ## Draw Eclipse and hear Orbit
 

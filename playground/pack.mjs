@@ -18,7 +18,7 @@ const library=Object.entries(JSON.parse(read('sdk.json')).files)
 // These modules use one-line named imports and declaration exports. Check
 // the result as a classic worker so new syntax or collisions fail the build.
 const modules=['core/frontend','core/project','core/emit','profiles/raster',
-  'core/raster','core/surface','core/live','playground/program','playground/worker']
+  'core/raster','core/scalar','core/surface','core/live','playground/program','playground/worker']
 const worker="'use strict';\n"+modules.map(file=>
   read(file+'.mjs').replace(/^(?:import \{.*\}|export \*) from '.*'$/gm,'')
     .replace(/^export (?=(?:function|const) )/gm,'')).join('\n;\n')

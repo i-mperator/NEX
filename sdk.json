@@ -70,6 +70,11 @@
       "sha256": "51ce2281f7516281c5aca261836c7cc56929c2331c2af3f9a3396ea346355915",
       "size": 2650
     },
+    "core/scalar.mjs": {
+      "role": "runtime",
+      "sha256": "f9c1a32883c79c47980c0fc2d8030eab3a8eea50dd38ddd98d792ffe22d707f6",
+      "size": 1200
+    },
     "core/score.mjs": {
       "role": "runtime",
       "sha256": "d48999695300f39ba910e879323dca8d65520a85d7d8863d9ea552f604c02962",
@@ -87,8 +92,8 @@
     },
     "docs/sdk.md": {
       "role": "documentation",
-      "sha256": "723e9360e918bfc18ac1123e4ab6dba2313cdca8fa5f54e3f63c485c5fd187cc",
-      "size": 1420
+      "sha256": "33071b089fd04a4841f52c88d727845b8f0be41337dc5f50bf15ac030cd68d9b",
+      "size": 1504
     },
     "examples/ask.nex": {
       "role": "example",
@@ -182,8 +187,8 @@
     },
     "nexc": {
       "role": "cli",
-      "sha256": "e7b6c469e531bacd9bfa86916f356b74f6c74afcac16ec56827d48afdc4013bb",
-      "size": 2723
+      "sha256": "4f93810d74a432e3869bc1a063b4c8fce9dec5283166fd7f45ec97d2f02c69cd",
+      "size": 4069
     },
     "nexlib/canvas.nex": {
       "role": "library",
@@ -217,7 +222,7 @@
     },
     "package.json": {
       "role": "runtime",
-      "sha256": "df3bce53b1125be718abc93a5aa3f647da23f03d14cc0629b7af9d591a0e222b",
+      "sha256": "6168c4f3b76ad886a88fc5e33c0a1445f519052978509ab45529a3a4da328b29",
       "size": 339
     },
     "profiles/dsp.nex": {
@@ -229,6 +234,11 @@
       "role": "profile",
       "sha256": "b69bb0979cba605d5102f5b00b13490d05e9d92a48c1672894ab0cb618f1be6a",
       "size": 474
+    },
+    "tools/check.mjs": {
+      "role": "tool",
+      "sha256": "fb8e3e92ad2d7b0acf71123ee06bf6e4dea384c41eceabdd2a84790bcad990be",
+      "size": 1119
     },
     "tools/music.mjs": {
       "role": "tool",
@@ -245,6 +255,11 @@
       "sha256": "cf667665f643ed072cbdddbdec83da5acd32c2371b6f29ce1f6b7a9909d98d0e",
       "size": 1360
     },
+    "tools/run.mjs": {
+      "role": "tool",
+      "sha256": "5686151dd61f7eb44aca7628266452e1082dabf0026c7c1089db0eb361f9fd7a",
+      "size": 606
+    },
     "tools/synth.mjs": {
       "role": "tool",
       "sha256": "810f6de3fca0298a4df71fe7ff34ff07bdedba3bbac57805188b6f3f6dfce902",
@@ -257,5 +272,5 @@
     }
   },
   "schema": 1,
-  "version": "0.3.0-dev.1"
+  "version": "0.3.0-dev.2"
 }

@@ -32,6 +32,10 @@ with tempfile.TemporaryDirectory() as temp:
         return subprocess.run([root / 'nexc', *args], cwd=temp, capture_output=True,
                               check=True, timeout=15).stdout
 
+    summary = json.loads(cli(root / 'examples/root.nex', '--check', '--json'))
+    assert summary['ok'] and summary['modules'] == ['@math.nex']
+    assert cli(root / 'examples/root.nex', '--run', '1764') == b'42\n'
+
     for test in json.loads((root / 'fixtures/conformance.json').read_text()):
         cli(root / 'examples' / test['file'], '-o', 'program.wasm')
         script = """
