@@ -139,7 +139,8 @@ function highlight() {
     const end=match.index+word.length
     const type=word.startsWith('//') ? 'comment' : /^['"]/.test(word) ? 'str'
       : /^\d/.test(word) ? 'num' : /^(fn|let|const|struct|use|return|if|else|match|while|for|in|continue|break|true|false)$/.test(word) ? 'kw'
-      : /^(buf|bool|[ui](8|16|32))$/.test(word) ? 'type' : text[end]==='(' ? 'func' : ''
+      : /^(buf|bool|[ui](8|16|32))$/.test(word) ? 'type'
+      : text[end]==='(' || /^(sizeof|offsetof|countof)$/.test(word) ? 'func' : ''
     if (!type) continue
     layer.append(text.slice(at,match.index))
     const span=document.createElement('span')

@@ -1,0 +1,15 @@
+// Count every possible byte, including zeros. The filter profile caps
+// input at 8192 bytes, so each counter fits in an unsigned 16-bit field.
+struct Histogram { bins:[u16; 256] }
+
+fn filter(src:buf, n:u32, dst:buf)->u32 {
+    let h:Histogram = Histogram(dst, 0);
+    for k in 0..countof(Histogram,bins) {
+        h.bins[k] = 0;
+    }
+    for i in 0..n {
+        let byte:u32 = read(src, i);
+        h.bins[byte] = h.bins[byte] + 1;
+    }
+    return sizeof(Histogram);
+}

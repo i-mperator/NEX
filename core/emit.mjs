@@ -11,6 +11,7 @@ export function emitC(functions) {
   const cType = t => t==='u32'?'uint32_t':t==='i32'?'int32_t':t==='bool'?'_Bool':'uint8_t *'
   const lines = ['#include <stdint.h>']
   if (functions.some(f=>f.usesRanges)) lines.push('#include <string.h>')
+  if (functions.some(f=>f.usesIndexed)) lines.push('#include <stdlib.h>')
   const imports=importsOf(functions)
   if (imports.some(id=>['send','recv_or','peer'].includes(id))) lines.push(
     '#ifdef NEX_CHANNEL',
@@ -67,6 +68,12 @@ export function emitC(functions) {
   function asr(value,bits) {
     signed=shift=true
     return 'nx_asr('+value+', '+bits+')'
+  }
+  function fieldOffset(n) {
+    if (!n.subscript) return n.offset
+    const index=expression(n.subscript)
+    line('if ('+index+' >= '+n.count+'u) abort();')
+    return n.offset+'u + '+index+' * '+n.bytes+'u'
   }
   function expression(n) {
     if (n.op === 'const') return n.type==='i32' ? i32(n.value+'u') : n.value+'u'
@@ -125,8 +132,8 @@ export function emitC(functions) {
     }
     else if (n.op === 'record') code = n.args.map(expression).join(' + ')
     else if (n.op === 'field') {
-      const base=expression(n.base)
-      code=n.bytes===1 ? base+'['+n.offset+']' : word(base,n.offset,n.bytes)
+      const base=expression(n.base),offset=fieldOffset(n)
+      code=n.bytes===1 ? base+'['+offset+']' : word(base,offset,n.bytes)
       if (n.type==='i32') {
         // A left shift in u32 followed by an arithmetic shift in i32
         // folds to a sign-extending load on targets with that operation.
@@ -192,7 +199,11 @@ export function emitC(functions) {
           line('memmove('+p+' + '+i+', '+q+' + '+j+', '+nbytes+');')
           break
         }
-        case 'storeField': store(expression(n.base),n.offset,expression(n.value),n.bytes);break
+        case 'storeField': {
+          const base=expression(n.base),offset=fieldOffset(n)
+          store(base,offset,expression(n.value),n.bytes)
+          break
+        }
         case 'write': case 'write16': case 'write32': {
           const [p,i,x] = n.args.map(expression)
           store(p,i,x,n.op==='write'?1:n.op==='write16'?2:4)
@@ -246,10 +257,24 @@ const ops = {'+':106,'-':107,'*':108,'/':110,'%':112,'&':113,'|':114,'^':115,'<<
 
 const signedOps = {'/':109,'%':111,'>>':117,'<':72,'>':74,'<=':76,'>=':78}
 function wasmBody(f,bufferSize,bindings) {
-  const scratch=f.usesRanges?5:f.usesDivision || f.usesOffer?3:f.usesPut || f.usesRecords || f.usesSpan || bufferSize?2:f.usesMatch?1:0
+  const scratch=f.usesRanges?5:f.usesDivision || f.usesOffer?3:f.usesPut || f.usesRecords || f.usesSpan || bufferSize?2:f.usesMatch || f.usesIndexed?1:0
   const count = f.vars.length - f.params.length + scratch
   const out = count ? [1,...leb(count),127] : [0]
   let ifDepth=0, loop
+  function fieldAddress(n) {
+    emit(n.base)
+    if (!n.subscript) return
+    const slot=leb(f.vars.length)
+    // An exported function may receive a raw record address. Check the
+    // extent before adding a scaled index so the addition cannot wrap.
+    const max=262144-n.offset-n.bytes*n.count
+    out.push(34,...slot,65,...leb(max,true),75,4,64,0,11,32,...slot)
+    // The base stays on the operand stack across nested expressions.
+    emit(n.subscript)
+    out.push(34,...slot,65,...leb(n.count,true),79,4,64,0,11,32,...slot)
+    if (n.bytes!==1) out.push(65,n.bytes===2?1:2,116)
+    out.push(106)
+  }
   function emit(n) {
     switch (n.op) {
       case 'const': out.push(65,...leb(n.value,true)); break
@@ -369,12 +394,12 @@ function wasmBody(f,bufferSize,bindings) {
         break
       }
       case 'field':
-        emit(n.base)
+        fieldAddress(n)
         out.push(n.bytes===4?40:(n.type==='i32'?44:45)+(n.bytes===2?2:0),0,...leb(n.offset))
         if (n.type==='bool') out.push(69,69) // normalize any nonzero byte
         break
       case 'storeField':
-        emit(n.base);emit(n.value)
+        fieldAddress(n);emit(n.value)
         out.push(n.bytes===4?54:n.bytes===2?59:58,0,...leb(n.offset))
         break
       case 'read': case 'write': case 'read16': case 'write16': case 'read32': case 'write32': {

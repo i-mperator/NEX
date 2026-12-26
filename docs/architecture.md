@@ -26,6 +26,8 @@ flowchart LR
 
 The C API uses `uint32_t`, `int32_t`, `_Bool` and byte pointers. A native caller provides correct memory and host services. The Wasm emitter imports used host functions under `nexus`. The filter and interactive wrappers instantiate their own modules with profile-specific buffer limits. The pair runtime places blocking channel operations in separate workers. See [profiles](profiles.md) for entry points.
 
+For an [array field](NEX.md#fixed-size-array-fields), the front end computes the storage width, element count and byte offset. It folds a literal index into a displacement. A computed index stays in the typed tree. Both emitters evaluate the base and index before the value of a store. Wasm keeps the address on the operand stack across nested calls. The C11 emitter uses unsigned offsets and byte accesses, including for unaligned words.
+
 For a `match` expression the front end resolves the integer labels and checks all result types. C11 uses a `switch` with one block per arm. Wasm keeps the subject in a scratch local until it enters the selected arm. The Linux raster emitter and guest compiler keep it in the accumulator across comparisons. The raster cost limit includes every arm.
 
 The audio tool produces a score in a separate process and instantiates the fixed mixer source in Wasm for playback. The same source compiles to C for the OS. The [Playground](playground.md) and NEXUS OS's Vitrazh editor share [the Web Audio player](../core/sound.mjs). Both consume fixed-length note masks from a worker. The player runs the trusted mixer, loops a stereo buffer and keeps voice levels aligned with the audio clock. Graphics and audio tests compare concrete bytes.

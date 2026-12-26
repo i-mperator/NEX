@@ -8,6 +8,7 @@ Start with [setup](getting-started.md), then read [the compiler architecture](ar
 make -j1 all
 node --test --test-concurrency=1 tests/compiler.mjs tests/project.mjs
 node --test --test-concurrency=1 tests/library.mjs tests/raster.mjs
+node --test --test-concurrency=1 tests/records.mjs tests/narrow.mjs tests/arrays.mjs
 make -j1 test-host
 make -j1 test-sdk
 ```

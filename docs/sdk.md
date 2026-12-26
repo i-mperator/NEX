@@ -25,6 +25,16 @@ node nexc examples/main.nex --pack turn.nex.zip
 
 The ZIP includes `main.nex` and `compass.nex`. The receiving compiler supplies `@input.nex`. The pack command leaves existing output files intact. Run `node nexc turn.nex.zip --check --json` to check the archive in memory. Then `node nexc turn.nex.zip --run 3` returns `360` for conflicting directions. This reader accepts the layout written by NEX and NEXUS Home. Keep the ZIP intact when transferring it.
 
+For a binary filter, run the following in a fresh directory with the extracted SDK.
+
+```sh
+printf 'BANANA' > sample.txt
+node nexc examples/histogram.nex --filter sample.txt > counts.bin
+node -e 'console.log(require("node:fs").readFileSync("counts.bin").readUInt16LE(65 * 2))'
+```
+
+The result is `3`, the count for the letter `A`. Each of the 256 little-endian counters occupies two bytes. A filter accepts at most 8,192 input bytes.
+
 The SDK includes the CLI, portable profiles, standard modules, examples, comparison fixtures, package metadata and license. The full source checkout provides the development Makefile and tests. The SHA-256 of `sdk.json` identifies this SDK for consumers. Point the NEXUS OS build variable `NEX_ROOT` at this directory to use a verified copy.
 
 The development interface can change. Check the consuming project's lock before updating. See `LICENSE` for the terms of this package.

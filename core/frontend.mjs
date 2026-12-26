@@ -5,6 +5,7 @@ const priorities = [
 ]
 const reserved = new Set('fn if else let while for in return true false u32 buf bool read write'.split(' '))
 const smallTypes=['u8','i8','u16','i16']
+const recordLimit=20480 // largest view shared with the guest draw profile
 export const hostFunctions=Object.freeze(['send','recv_or','peer','chime','phrase','inks','offer','wait_input'])
 
 // All integer values are stored as 32-bit patterns. Only operations
@@ -88,12 +89,24 @@ export function parse(input) {
       const key=name()
       if (fields.has(key)) error('duplicate field '+key,pos-1)
       need(':')
+      const array=take('[')
       const storage=peek()
       if (!['i32','u32','bool',...smallTypes].includes(storage)) error('expected integer or bool field')
       pos++
       const bytes=storage==='bool'?1:Number(storage.slice(1))/8
-      fields.set(key,{type:storage==='bool'?'bool':storage[0]+'32',offset:size,bytes})
-      size+=bytes
+      let count=0 // zero identifies a scalar, including when a field is one byte
+      if (array) {
+        need(';')
+        const at=pos
+        defining=true
+        count=expr('u32').value
+        defining=false
+        if (!count) error('array length must be positive',at)
+        need(']')
+      }
+      fields.set(key,{type:storage==='bool'?'bool':storage[0]+'32',offset:size,bytes,count})
+      size+=bytes*(count || 1)
+      if (size>recordLimit) error('record exceeds 20480 bytes',pos-1)
     } while (take(',') && peek()!=='}')
     need('}')
     records.set(id,{size,fields})
@@ -104,6 +117,22 @@ export function parse(input) {
     const id=name()
     if (!spec.fields.has(id)) error('unknown field '+id,pos-1)
     return spec.fields.get(id)
+  }
+  function element(type) {
+    const member=field(type)
+    if (!member.count) {
+      if (peek()==='[') error('expected array field')
+      return member
+    }
+    if (!take('[')) error('array field needs an index')
+    const at=pos,index=expr('u32')
+    need(']')
+    if (index.op==='const') {
+      if (index.value>=member.count) error('array index out of bounds',at)
+      return {...member,offset:member.offset+index.value*member.bytes}
+    }
+    fn.usesIndexed=true
+    return {...member,subscript:index}
   }
   function check(actual, expected) {
     if (actual !== expected) error(`expected ${expected}, got ${actual}`, pos-1)
@@ -182,7 +211,7 @@ export function parse(input) {
   }
   function atom() {
     const base=primary()
-    if (take('.')) return {op:'field',base,...field(base.type)}
+    if (take('.')) return {op:'field',base,...element(base.type)}
     return base
   }
   // A match is an expression. Labels use the constant evaluator, so the
@@ -278,12 +307,18 @@ export function parse(input) {
       if (value.op==='const') return {op:'const',value:value.value,type:token}
       return {op:'cast',value,type:token}
     }
-    if ((token==='sizeof' || token==='offsetof') && tokens[pos+1]?.[0]==='(' && !functions.has(token)) {
+    if (['sizeof','offsetof','countof'].includes(token) && tokens[pos+1]?.[0]==='(' &&
+        !functions.has(token) && !records.has(token)) {
       pos+=2
       const key=name()
       if (!records.has(key)) error('unknown record '+key,pos-1)
       let value=records.get(key).size
-      if (token==='offsetof') {need(',');value=field(key).offset}
+      if (token!=='sizeof') {
+        need(',')
+        const member=field(key)
+        if (token==='countof' && !member.count) error('expected array field',pos-1)
+        value=token==='countof' ? member.count : member.offset
+      }
       need(')')
       return {op:'const',type:'u32',value}
     }
@@ -445,7 +480,7 @@ export function parse(input) {
         const v = variable(id)
         if (v.readonly) error('loop index is read-only',pos-1)
         if (take('.')) {
-          const member=field(v.type)
+          const member=element(v.type)
           need('=')
           body.push({op:'storeField',base:{op:'var',...v},...member,value:expr(member.type)})
         } else {

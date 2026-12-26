@@ -32,7 +32,7 @@ test('the README and language guide compile and return the documented results', 
   const snippets = ['README.md', 'docs/NEX.md'].flatMap(doc =>
     [...read(doc).matchAll(/```nex\n([\s\S]*?)```/g)].map(m => m[1]))
   assert.equal(snippets[0], read('examples/root.nex'))
-  assert.equal(snippets.length, 5)
+  assert.equal(snippets.length, 6)
   const tmp = mkdtempSync(join(tmpdir(), 'nex-doc-'))
   try {
     for (const [i, source] of snippets.entries()) {
@@ -43,7 +43,12 @@ test('the README and language guide compile and return the documented results', 
       if (i === 1) assert.equal(functions.sum(4), 6)
       else if (functions.sides) assert.deepEqual([0,1,2,3,4].map(functions.sides), [0,3,4,6,0])
       else if (functions.stride) assert.equal(functions.stride(), 5)
-      else assert.equal(functions.run(1764), 42)
+      else if (functions.peak) {
+        const bytes = new Uint8Array(functions.$memory.buffer, 0, 8)
+        bytes.set([0,4,0,0x34,0x12,5,0,0])
+        assert.equal(functions.peak(0), 4660)
+        assert.deepEqual([...bytes], [0,4,0,0x34,0x12,5,0,1])
+      } else assert.equal(functions.run(1764), 42)
     }
   } finally {
     rmSync(tmp, {recursive: true, force: true})

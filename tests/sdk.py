@@ -36,6 +36,13 @@ with tempfile.TemporaryDirectory() as temp:
     assert summary['ok'] and summary['modules'] == ['@math.nex']
     assert cli(root / 'examples/root.nex', '--run', '1764') == b'42\n'
 
+    sample = Path(temp) / 'sample.txt'
+    data = b'BANANA'
+    sample.write_bytes(data)
+    counts = cli(root / 'examples/histogram.nex', '--filter', sample)
+    assert counts == b''.join(data.count(bytes([k])).to_bytes(2, 'little')
+                              for k in range(256))
+
     entry = root / 'examples/main.nex'
     assert cli(entry, '--run', '9') == b'315\n'
     bundle = Path(temp) / 'turn.nex.zip'

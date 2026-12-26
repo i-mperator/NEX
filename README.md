@@ -98,6 +98,7 @@ The two repositories also share a [landscape drawn in NEX](docs/images/horizon.n
 | [Emit C11](examples/fib.nex) | `./nexc examples/fib.nex -o build/fib.c` |
 | Build an object file | `./nexc examples/fib.nex -o build/fib.o` |
 | [Filter text](examples/caps.nex) | `./nexc examples/caps.nex --filter examples/fib.nex` |
+| [Count bytes with an array](docs/NEX.md#fixed-size-array-fields) | `./nexc examples/histogram.nex --filter examples/fib.nex > build/counts.bin` |
 | Pair [ask](examples/ask.nex) and [reply](examples/reply.nex) | `./nexc examples/ask.nex --pair examples/reply.nex 7 11` |
 
 The pair prints `left = 60` and `right = 49`. The sender passes `7 × 7` through a word channel. The receiver adds `11` and sends the sum back. See [runtime profiles and standard modules](docs/profiles.md) for entry points and limits.

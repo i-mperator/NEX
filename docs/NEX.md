@@ -110,6 +110,36 @@ fn stride()->u32 {
 
 This layout occupies five bytes. `offsetof(Point,active)` is four. See [record tests](../tests/records.mjs) and [narrow field tests](../tests/narrow.mjs) for views, stores and boundary behavior.
 
+### Fixed-size array fields
+
+Use `[storage; length]` to lay out consecutive elements in a packed record. The length is a positive `u32` constant expression. One array counts as one field. Its elements have the same storage and conversion rules as a scalar field of that type. Records can occupy up to 20,480 bytes. The entire view must also fit the selected profile when constructed.
+
+```nex
+struct Strip { tag:u8, level:[u16; 3], ready:bool }
+
+fn peak(p:buf)->u32 {
+    let strip:Strip = Strip(p,0);
+    let best:u32 = 0;
+    for i in 0..countof(Strip,level) {
+        if strip.level[i]>best {
+            best = strip.level[i];
+        }
+    }
+    strip.ready = true;
+    return best;
+}
+```
+
+`sizeof(Strip)` is 8. `offsetof(Strip,level)` is 1 and `countof(Strip,level)` is 3. The second sample starts at byte 3 and `ready` occupies byte 7. A buffer containing `00 04 00 34 12 05 00 00` yields 4,660 and the last byte becomes 1.
+
+- Index from zero with a `u32`. Even a single-element array needs `[0]`. Arrays stay in their record. Pass the record to share a view.
+- A literal or named constant outside the array is a compile error. For other indices, the program evaluates the index once and checks it before reading or evaluating a store's right-hand side. An invalid index traps in Wasm and the guest. Generated C11 calls `abort()`. The C caller remains responsible for the underlying allocation.
+- Use `i < countof(Strip,level) && strip.level[i] > 0` to guard a dynamic read. An existing function or record named `countof` keeps its normal call syntax.
+
+The [histogram filter](../examples/histogram.nex) counts bytes with 256 counters. The [array tests](../tests/arrays.mjs) compare C11 and Wasm against a byte layout calculated independently.
+
+### Byte literals and strings
+
 Single quotes denote byte literals. `put` writes a UTF-8 string literal into a buffer. Use the byte count for offsets. The [text suite](../tests/text.mjs) covers escape processing and end-of-buffer writes.
 
 ## Grammar outline
@@ -122,12 +152,14 @@ module = import* (constant | record)* function*
 import = "use" '"' ["@"] module_name ".nex" '"' ";"
 constant = "const" id ":" ("u32" | "i32" | "bool") "=" expr ";"
 record = "struct" id "{" member ("," member)* [","] "}"
-member = id ":" ("u32" | "i32" | "bool" | "u8" | "i8" | "u16" | "i16")
+member = id ":" (storage | "[" storage ";" constant_expr "]")
+storage = "u32" | "i32" | "bool" | "u8" | "i8" | "u16" | "i16"
+field = "." id ["[" expr "]"]
 function = "fn" id "(" [param ("," param)*] ")" "->" type block
 param  = id ":" type
 type   = "u32" | "i32" | "bool" | "buf" | record_name
 block  = "{" statement* "}"
-statement = "let" param "=" expr ";" | id ["." id] "=" expr ";"
+statement = "let" param "=" expr ";" | id [field] "=" expr ";"
           | id "(" [expr ("," expr)*] ")" ";"
           | "return" expr ";" | ("write" | "write16" | "write32") "(" expr "," expr "," expr ")" ";"
           | "fill" "(" expr "," expr "," expr "," expr ")" ";"
@@ -135,11 +167,11 @@ statement = "let" param "=" expr ";" | id ["." id] "=" expr ";"
           | conditional | "while" expr block | ("break" | "continue") ";"
           | "for" id "in" expr ".." expr block
 conditional = "if" expr block ["else" (block | conditional)]
-atom   = primary ["." id]
+atom   = primary [field]
 primary = ("!" | "~" | "-") atom | id | integer | byte | "true" | "false" | "(" expr ")"
        | "match" "(" expr ")" "{" (constant_expr "=>" expr ",")+ "_" "=>" expr [","] "}"
        | ("i32" | "u32") "(" expr ")"
-       | "sizeof" "(" record_name ")" | "offsetof" "(" record_name "," id ")"
+       | "sizeof" "(" record_name ")" | ("offsetof" | "countof") "(" record_name "," id ")"
        | "put" "(" expr "," expr "," string ")"
        | id "(" [expr ("," expr)*] ")" | ("read" | "read16" | "read32") "(" expr "," expr ")"
 constant_expr = expr  // restricted to constant operands and operations
