@@ -35,6 +35,8 @@ node -e 'console.log(require("node:fs").readFileSync("counts.bin").readUInt16LE(
 
 The result is `3`, the count for the letter `A`. Each of the 256 little-endian counters occupies two bytes. A filter accepts at most 8,192 input bytes.
 
+To render a Koi Pond preview with seed 0, run `node tools/preview.mjs examples/koi.nex koi.bin 0 12`. This writes the twelfth frame in the OS library format, 320 × 192 indexed pixels followed by 16 RGB triples.
+
 The SDK includes the CLI, portable profiles, standard modules, examples, comparison fixtures, package metadata and license. The full source checkout provides the development Makefile and tests. The SHA-256 of `sdk.json` identifies this SDK for consumers. Point the NEXUS OS build variable `NEX_ROOT` at this directory to use a verified copy.
 
 The development interface can change. Check the consuming project's lock before updating. See `LICENSE` for the terms of this package.

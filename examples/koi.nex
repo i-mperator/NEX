@@ -1,0 +1,176 @@
+use "@shapes.nex";
+use "@input.nex";
+
+// Koi Pond. Two time slices share 4096 bytes with the controls.
+const W:u32=41;
+const H:u32=24;
+struct Water { height:[i16; W*H] }
+struct Pond { tick:u32, voices:u32, dusk:bool, rain:bool }
+const Grid:u32=State+sizeof(Pond);
+
+fn light(p:buf,dusk:bool)->bool {
+    tint(p,0,0x080f28);
+    tint(p,1,dusk ? 0x221b45 : 0x102344);
+    tint(p,2,dusk ? 0x40295c : 0x11375b);
+    tint(p,3,dusk ? 0x633469 : 0x155176);
+    tint(p,4,dusk ? 0x9e506e : 0x187687);
+    tint(p,5,dusk ? 0xea796a : 0x29a39d);
+    tint(p,6,dusk ? 0xffb875 : 0x72d9c2);
+    tint(p,7,dusk ? 0xffda97 : 0xbfffe1);
+    tint(p,8,0x105259);
+    tint(p,9,0x379868);
+    tint(p,10,0xa0e978);
+    tint(p,11,0xac354d);
+    tint(p,12,0xff5d3d);
+    tint(p,13,0xffa43d);
+    tint(p,14,0xffde9d);
+    tint(p,15,0xfffbe0);
+    return palette(p);
+}
+
+fn splash(a:Water,x:u32,y:u32,power:i32)->u32 {
+    let i:u32=u32(clamp(i32(y),1,22))*W+u32(clamp(i32(x),1,39));
+    a.height[i]=clamp(a.height[i]+power,-1800,1800);
+    return i;
+}
+
+// Damped wave equation with squared wave speed 1/3 and fixed edges.
+// Every new sample uses only the current field and its own old height.
+fn advance(a:Water,b:Water)->u32 {
+    for y in 1..H-1 {
+        for x in 1..W-1 {
+            let i:u32=y*W+x;
+            let h:i32=a.height[i-1]+a.height[i+1]+a.height[i-W]+a.height[i+W];
+            let next:i32=(h+a.height[i]*2)/3-b.height[i];
+            b.height[i]=clamp(next*31/32,-1800,1800);
+        }
+    }
+    return 0;
+}
+
+// Shade each 4 x 4 patch from the gradient of its bilinear surface.
+fn water(p:buf,a:Water,t:u32)->u32 {
+    fill(p,0,320,1);
+    fill(p,15040,320,1);
+    for y in 0..H-1 {
+        for x in 0..W-1 {
+            let i:u32=y*W+x;
+            let h:i32=a.height[i];
+            let dx:i32=a.height[i+1]-h;
+            let dy:i32=a.height[i+W]-h;
+            let curve:i32=a.height[i+W+1]-h-dx-dy;
+            let glow:i32=sin256(4*x+2*y+t/3)+cos256(2*x-5*y-t/4);
+            let base:i32=75+i32(y)*2+(glow>>3)+dx+dy;
+            for v in 0..4 {
+                let row:u32=320+y*640+v*160+x*4;
+                for u in 0..4 {
+                    let slope:i32=(curve*i32(u+v))>>2;
+                    let shine:i32=base+slope+i32((u^v)&1)*8;
+                    write(p,row+u,u32(clamp(shine>>5,1,7)));
+                }
+            }
+        }
+    }
+    return 0;
+}
+
+fn lily(p:buf,x:i32,y:i32,r:i32)->u32 {
+    disc(p,x,y+2,r,0);
+    disc(p,x,y,r,8);
+    disc(p,x,y-1,r-1,9);
+    for j in 0..u32(r) {
+        let i:i32=i32(j);
+        dot(p,x-i,y-r+1+div_or(i*i,2*r,0),10);
+        dot(p,x+i,y-i/2,8);
+    }
+    if r>=10 {
+        for i in 0..6 {
+            disc(p,x+(cos256(i*43)*4>>8),y-2+(sin256(i*43)*3>>8),2,14);
+        }
+        disc(p,x,y-2,3,15);
+        disc(p,x,y-2,1,13);
+    }
+    return 0;
+}
+
+// A moving spine, drawn tail first. The tail bends more than the head.
+fn fish(p:buf,a:u32,t:u32,white:bool)->u32 {
+    for i in 0..16 {
+        let j:u32=15-i;
+        let turn:u32=a-j*3;
+        let bend:i32=sin256(t*8-j*9)*i32(j*j)>>14;
+        let nx:i32=cos256(turn);
+        let ny:i32=sin256(turn);
+        let x:i32=80+(nx*(44+bend)>>8);
+        let y:i32=48+(ny*(25+bend)>>8);
+        let r:i32=i32(i<4 ? 4-i : i<11 ? i/2 : 5-(i-10)/2);
+        if i==10 {
+            disc(p,x+(nx*5>>8),y+(ny*5>>8),2,14);
+            disc(p,x-(nx*5>>8),y-(ny*5>>8),2,14);
+        }
+        let spot:bool=(i>=6 && i<=8) || i==12 || i==13;
+        let c:u32=white ? (spot ? 12 : 15) : (spot ? 15 : 12);
+        if i<4 {c=white ? 14 : 13;}
+        disc(p,x,y+2,r,1);
+        disc(p,x,y,r,c==12 ? 11 : 13);
+        disc(p,x,y-1,r-1,c);
+        if i==15 {
+            dot(p,x+(nx*2>>8),y+(ny*2>>8),0);
+            dot(p,x-(nx*2>>8),y-(ny*2>>8),0);
+            dot(p,x,y-2,15);
+        }
+    }
+    return 0;
+}
+
+fn wake(a:Water,angle:u32)->u32 {
+    let x:i32=20+(cos256(angle-42)*11>>8);
+    let y:i32=12+(sin256(angle-42)*6>>8);
+    return splash(a,u32(x),u32(y),120);
+}
+
+fn draw(p:buf,k:u32,t:u32,seed:u32,held:u32,music:u32)->u32 {
+    let s:Pond=Pond(p,State);
+    if t==0 || pressed(k,Reset) {
+        fill(p,State,4096,0);
+        s.rain=true;
+        light(p,false);
+    }
+    let clock:u32=s.tick;
+    let a:Water=Water(p,Grid+(clock&1)*sizeof(Water));
+    let b:Water=Water(p,Grid+((clock+1)&1)*sizeof(Water));
+    if clock==0 {
+        splash(a,12,9,820);
+        splash(a,28,15,-740);
+        for j in 0..4 {advance(a,b);advance(b,a);}
+    }
+    if pressed(k,Space) {s.dusk=!s.dusk;light(p,s.dusk);}
+    if pressed(k,Enter) {s.rain=!s.rain;}
+    if pressed(k,Click) {splash(a,u32(mouse_x(k))/4,u32(mouse_y(k))/4,910);}
+    if s.rain && clock%17==3 {
+        let z:u32=(clock+seed)*2654435761;
+        splash(a,2+(z>>8)%37,2+(z>>20)%20,570);
+    }
+    for i in 0..8 {
+        let mask:u32=7<<(3*(7-i));
+        let note:bool=pressed(k,Note) && ((k>>26)&7)==i;
+        if note || ((music&mask)>(s.voices&mask)) {
+            splash(a,3+5*i,6+(i*7)%13,i32(note ? 960 : 380));
+        }
+    }
+    s.voices=music;
+    let phase:u32=clock+seed;
+    if clock%5==0 {wake(a,225+phase);wake(a,91+phase);}
+    advance(a,b);
+    water(p,b,clock);
+    fish(p,225+phase,clock,false);
+    fish(p,91+phase,clock+13,true);
+    lily(p,3,24,7);
+    lily(p,29,5,8);
+    lily(p,13,10,11);
+    lily(p,148,91,9);
+    lily(p,128,88,7);
+    lily(p,146,73,11);
+    s.tick=clock+1;
+    return 0;
+}

@@ -112,8 +112,8 @@
     },
     "docs/sdk.md": {
       "role": "documentation",
-      "sha256": "704a0d21df255d6aba018e0e4ec713261f896d4179fad7fce1f781335fd2ad9e",
-      "size": 2634
+      "sha256": "55d2e3941434c68d4b826420e48d0f021a2fc2bf10f4999dfaf4c728da53c9df",
+      "size": 2847
     },
     "examples/ask.nex": {
       "role": "example",
@@ -154,6 +154,11 @@
       "role": "example",
       "sha256": "c59548be9ed97fc36de7eb5ed928e3cf397a472f6c29eef9027b57495fa994af",
       "size": 473
+    },
+    "examples/koi.nex": {
+      "role": "example",
+      "sha256": "f54da4113a4df98d3c504ca07b679e014de3ecec740a12de4126a9a81cc05caa",
+      "size": 5378
     },
     "examples/lantern.nex": {
       "role": "example",
@@ -262,7 +267,7 @@
     },
     "package.json": {
       "role": "runtime",
-      "sha256": "8cf930e9db0a6373c0ac5d085d8c2cf8f19de0d4dc7ffa999cef689a49cf0461",
+      "sha256": "b0434953534d2c6e667e793b9477269391ba36d3ffd0b223763160e10f32a909",
       "size": 339
     },
     "profiles/dsp.nex": {
@@ -312,5 +317,5 @@
     }
   },
   "schema": 1,
-  "version": "0.3.0-dev.6"
+  "version": "0.3.0-dev.7"
 }

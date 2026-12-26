@@ -109,6 +109,20 @@
           <div id="controls" hidden>
             <div class="subhead"><span id="buttonLabel" data-i="touch"></span><span id="coord"></span></div>
             <div id="voices" role="group" data-label="voices"></div>
+            <div id="pond" role="group" data-label="koi" hidden>
+              <button id="light" aria-keyshortcuts="Space">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 16h18M6 20h12M6 12a6 6 0 0 1 12 0M12 2v1M3 5l1 1m16 0 1-1"/></svg>
+                <span data-i="pondLight"></span>
+              </button>
+              <button id="shower" aria-keyshortcuts="Enter">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 14a4 4 0 0 1 0-8 6 6 0 0 1 11 1 3.5 3.5 0 1 1 1 7M7 17l-2 4m8-5-2 4m8-3-2 4"/></svg>
+                <span data-i="pondRain"></span>
+              </button>
+              <button id="restart" aria-keyshortcuts="r">
+                <svg aria-hidden="true"><use href="#undo"/></svg>
+                <span data-i="pondReset"></span>
+              </button>
+            </div>
           </div>
           <p id="hint"></p>
           <div class="score-actions" id="scoreActions" hidden>

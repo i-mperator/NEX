@@ -1,6 +1,6 @@
 {
   "name": "nex",
-  "version": "0.3.0-dev.6",
+  "version": "0.3.0-dev.7",
   "private": true,
   "description": "Experimental NEX compiler for C11, WebAssembly and Linux x86-64 raster programs",
   "type": "module",

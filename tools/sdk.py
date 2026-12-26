@@ -12,7 +12,7 @@ LIBRARIES = ('canvas', 'digits', 'input', 'math', 'notes', 'shapes')
 CORE = ('animation', 'archive', 'card', 'channel', 'diagnostic', 'elf', 'emit', 'filter', 'frontend', 'live',
         'music', 'names', 'pair', 'pair-worker', 'project', 'raster', 'scalar', 'score', 'sound', 'surface', 'tones')
 TOOLS = ('check', 'music', 'preview', 'project', 'run', 'synth', 'track')
-EXAMPLES = ('ask', 'calc', 'caps', 'compass', 'eclipse', 'fib', 'garden', 'histogram', 'lantern', 'lens', 'main', 'orbit', 'polar',
+EXAMPLES = ('ask', 'calc', 'caps', 'compass', 'eclipse', 'fib', 'garden', 'histogram', 'koi', 'lantern', 'lens', 'main', 'orbit', 'polar',
             'rain', 'relay', 'reply', 'root', 'stats', 'tidy')
 
 

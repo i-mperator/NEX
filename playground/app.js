@@ -58,6 +58,10 @@ const strings={
   limit:['Source exceeds 8,192 UTF-8 bytes.','Исходник превышает 8192 байта UTF-8.'],
   exportFirst:['Run this draft to enable compiled formats.','Для экспорта сборки сначала запусти этот код.'],
   exportOk:['Generated code needs the matching host interface.','Для работы кода нужна совместимая среда.'],
+  koi:['Koi Pond','Пруд кои'], drops:['Ripples','Волны'], dropKeys:['Drop water at one of eight points','Создать волну в одной из восьми точек'],
+  pondLight:['Light','Свет'], pondRain:['Rain','Дождь'], pondReset:['Reset','Сброс'],
+  koiHint:['Drag to make ripples · 1–8 to drop water · Space changes light · Enter toggles rain · R resets',
+           'Веди пальцем или мышью по воде · 1–8 — капли · Пробел — свет · Enter — дождь · R — сброс'],
   relay:['Relay','Реле'], stages:['Levels','Уровни'], chooseLevel:['Choose a level from 1 to 8','Выбрать уровень от 1 до 8'],
   relayHint:['Light all cells. Tap to flip a row and column. Arrows + Space to play · Enter hints · Ctrl/⌘ Z undoes · R resets',
              'Зажги всё поле. Касание меняет ряд и столбец. Стрелки и пробел — ход · Enter — подсказка · Ctrl/⌘ Z — отмена · R — сброс'],
@@ -79,7 +83,7 @@ const encoder=new TextEncoder()
 let ru=navigator.language.startsWith('ru')
 const tr=key=>strings[key][Number(ru)]
 const drafts=new Map()
-const defaults={garden:'0',relay:'0',root:'1764',main:'6',compass:'0b0110',lantern:'0b1111_0001',fib:'31',
+const defaults={garden:'0',koi:'0',relay:'0',root:'1764',main:'6',compass:'0b0110',lantern:'0b1111_0001',fib:'31',
   ...Object.fromEntries(songs.map(song=>[song.id,String(song.bpm)]))}
 let active='',draft
 function addDraft(id,name,text,arg='',group=null) {
@@ -205,11 +209,13 @@ function controls() {
   $('mode').toggleAttribute('data-stale',Boolean(shown && !built))
   $('mode').textContent=!shown ? '' : !built ? tr('stale') : tr(shown.mode)+
     (shown.width ? '  ·  '+shown.width+' × '+shown.height : '')
-  const example=shown?.mode==='live' && draft.source===draft.original && (active==='garden' || active==='relay')
-  const relay=example && active==='relay'
+  const example=shown?.mode==='live' && draft.source===draft.original && ['garden','relay','koi'].includes(active)
+  const relay=example && active==='relay', pond=example && active==='koi'
+  $('pond').hidden=!pond
+  for (const button of $('pond').children) button.disabled=!live
   $('hint').textContent=shown ? tr((example ? active : shown.mode)+'Hint') : ''
-  $('buttonLabel').textContent=tr(relay?'stages':'touch')
-  $('voices').setAttribute('aria-label',tr(relay?'chooseLevel':'voices'))
+  $('buttonLabel').textContent=tr(relay?'stages':pond?'drops':'touch')
+  $('voices').setAttribute('aria-label',tr(relay?'chooseLevel':pond?'dropKeys':'voices'))
   $('signature').textContent=shown?.signature ?? ''
   screenCanvas.toggleAttribute('data-live',live)
   screenCanvas.tabIndex=live ? 0 : -1
@@ -377,6 +383,9 @@ function send(bits) {
   hasInput=true
   schedule()
 }
+$('light').onclick=()=>send(keys.action)
+$('shower').onclick=()=>send(keys.enter)
+$('restart').onclick=()=>send(keys.reset)
 function numberKey(i) {
   const button=$('voices').children[i]
   button.classList.add('lit')

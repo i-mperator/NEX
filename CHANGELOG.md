@@ -6,6 +6,8 @@ Changes here describe work on the development branch. Version identifiers and re
 
 ### Added
 
+- [Koi Pond](docs/playground.md#koi-pond), an interactive NEX example with signed height fields, touch controls and eight music inputs.
+
 - [Fixed-size array fields](docs/NEX.md#fixed-size-array-fields), checked subscripts and `countof` in C11 and Wasm. The SDK includes a [binary histogram filter](examples/histogram.nex).
 
 - Open a [source archive](docs/cli.md#reopen-a-project) from NEX or NEXUS Home in the Playground. The CLI can check or run the same archive directly.

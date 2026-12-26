@@ -36,6 +36,12 @@ with tempfile.TemporaryDirectory() as temp:
     assert summary['ok'] and summary['modules'] == ['@math.nex']
     assert cli(root / 'examples/root.nex', '--run', '1764') == b'42\n'
 
+    subprocess.run(['node', root/'tools/preview.mjs', root/'examples/koi.nex', 'koi.bin', '0', '12'],
+                   cwd=temp, check=True, timeout=10)
+    koi = (Path(temp)/'koi.bin').read_bytes()
+    assert len(koi) == 320*192+48 and max(koi[:-48]) < 16
+    assert len({koi[i:i+3] for i in range(len(koi)-48, len(koi), 3)}) == 16
+
     sample = Path(temp) / 'sample.txt'
     data = b'BANANA'
     sample.write_bytes(data)

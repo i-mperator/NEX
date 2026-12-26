@@ -19,6 +19,7 @@ Open `build/nex-playground.html` in a current browser with JavaScript, Web Worke
 | Program | Try this | Expected result |
 |---|---|---|
 | [Star Garden](../examples/garden.nex) | Tap the screen, press 1 through 8 or focus the screen and press Space. | One of eight flowers grows, lights up or changes color with the sky. |
+| [Koi Pond](../examples/koi.nex) | Drag across the pond or press 1 through 8. | Waves cross the pond. Change the light with Space, or use Enter to toggle rain. |
 | [Relay](../examples/relay.nex) | Tap a cell to toggle its row and column. Use Enter or **?** for a hint. | Light all 16 cells. Space plays the highlighted cell or advances after a win. |
 | [Compass](../examples/compass.nex) | Try `6`, `9` and `3` as direction bits. | A `match` expression returns 45°, 225° and 360 (conflicting directions). |
 | [Quarter turn](../examples/main.nex) | Run with `6`, then choose **Export → Project**. | The result is 135°. The ZIP contains `main.nex` and `compass.nex`. |
@@ -29,6 +30,16 @@ Open `build/nex-playground.html` in a current browser with JavaScript, Web Worke
 **Run** or **Ctrl/⌘ + Enter** compiles the active draft. Input holds a seed for live programs or comma-separated arguments for a scalar call. Zero-argument functions take an empty input. Raster programs ignore this field. Select a different example and come back to continue a draft. Restoring the original text requires confirmation.
 
 The final function determines the profile. See [runtime profiles](profiles.md) for the signatures of `draw`, `update` and `paint`, `pixel` and `score`. Other entry points must accept and return only `u32`, `i32` or `bool`. Focus a live screen for arrows, Space, Enter, R and keys 1 through 8. Pause stops the clock. Step and explicit input advance a paused program. With reduced motion enabled, live scenes start paused.
+
+## Koi Pond
+
+Choose **Koi Pond** and press **Play** if the preview starts paused. Click or drag on the water. Use the eight numbered buttons to drop water at specific locations, or press **Music** to let each voice disturb one of those points. **Light** switches between blue water and sunset. **Rain** starts or stops the periodic drops. **Reset** returns to the first frame with the current seed. The keyboard equivalents are Space, Enter and R.
+
+To see the simulation one step at a time, pause it and turn rain off. Press **4**, then use **Step** to follow the wave. To change how long ripples last, find `next*31/32` in the source, replace it with `next*27/32` and run the draft. The stronger damping makes the ripples fade sooner. The keyboard commands work in edited versions too.
+
+The [source](../examples/koi.nex) keeps two 41 × 24 grids of signed 16-bit heights and ten control bytes in 3,946 bytes of state. Each update adds the four neighboring heights and twice the center height, divides by three, subtracts the previous height and damps the result. The outside edge stays at zero. The renderer shades 4 × 4 pixel patches by the slope of the water. The fish follow preset paths. Each tail leaves a small wake in the same height field.
+
+To take the source to [NEXUS OS](https://github.com/i-mperator/NEXUS-OS/blob/main/docs/OS.md#koi-pond), select **Export → NEX**. A compatible OS supplies `@shapes.nex`, `@canvas.nex`, `@math.nex` and `@input.nex` from ROM.
 
 ## Relay controls
 

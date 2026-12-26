@@ -13,7 +13,7 @@ const read=path=>readFileSync(new URL('../'+path,import.meta.url),'utf8')
 const json=value=>JSON.stringify(value).replaceAll('<','\\u003c')
 const digest=s=>createHash('sha256').update(s).digest('base64')
 const {version}=JSON.parse(read('package.json'))
-const examples=['garden','relay','eclipse','lens','root','main','compass','lantern','fib',...songs.map(s=>s.id)]
+const examples=['garden','koi','relay','eclipse','lens','root','main','compass','lantern','fib',...songs.map(s=>s.id)]
 const samples=Object.fromEntries(examples.map(id=>[id,read('examples/'+id+'.nex')]))
 const songsData=songs.map(({id,bpm})=>Array.from(scorePattern(samples[id],bpm)))
 const library=Object.entries(JSON.parse(read('sdk.json')).files)

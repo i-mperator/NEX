@@ -214,6 +214,11 @@ footer { border-top: 1px solid var(--rim); padding: 0 17px; height: 39px }
 #voices button:nth-child(3n+2) { border-top-color: var(--amber) }
 #voices button:nth-child(3n) { border-top-color: var(--blue) }
 #voices button:is(:hover,.lit):enabled { background: var(--mint); color: #0a161c; border-color: var(--mint) }
+#pond { display: grid; grid-template-columns: repeat(3,1fr); margin-top: 7px; gap: 6px }
+#pond button { border-color: var(--rim); color: var(--ink); padding: 0 4px; gap: 5px }
+#light svg { color: var(--amber) }
+#shower svg { color: var(--blue) }
+#restart svg { color: var(--mint) }
 #hint, dialog p { color: var(--muted); font-size: 14px; line-height: 1.6 }
 .signature { display: block; line-height: 39px }
 .status { padding: 9px 5px 0; gap: 10px; min-height: 53px; font-size: 14px; color: var(--muted) }
