@@ -37,18 +37,18 @@
     },
     "core/emit.mjs": {
       "role": "runtime",
-      "sha256": "5ccb1df9b28137acc69b1979adb39820ccf7b42ce12baf85f6eb8f49dcb85c7d",
-      "size": 21043
+      "sha256": "e7704b8df40c570d1089c2fefa2be239f7ab9ed06f3bd8f9b48c5093632de00e",
+      "size": 22598
     },
     "core/filter.mjs": {
       "role": "runtime",
-      "sha256": "500846bcdd0d126e30d25c0fcc32ce50b33c73774a16ab12ccbb268c7db14845",
-      "size": 1437
+      "sha256": "eba225a9c60981d7c6a9f9cc38d9b79ea97b90b0e96fb2ff63ecf0d61a990178",
+      "size": 1453
     },
     "core/frontend.mjs": {
       "role": "runtime",
-      "sha256": "54c09c97e7df62e5ceffd03eee06304a0bf094012795f7bad8d0645054c82821",
-      "size": 20596
+      "sha256": "160a4dc22304696318eaeb211e0aba3c4bad9d4ce96b04317ba27d8eb8886d63",
+      "size": 21039
     },
     "core/live.mjs": {
       "role": "runtime",
@@ -77,8 +77,8 @@
     },
     "core/project.mjs": {
       "role": "runtime",
-      "sha256": "cf9e2bcda11ae9507a91526f5dbb2824cd0f889c9b6617eab0d9278c472ec016",
-      "size": 2252
+      "sha256": "9b440fe53b9e4cdeb4bfa28175d408c121debe8e9d23dd529e0d9e40c026443a",
+      "size": 2393
     },
     "core/raster.mjs": {
       "role": "runtime",
@@ -110,10 +110,15 @@
       "sha256": "43554a61e16df12180f75f7bd1da37109821de1c8ea2095f1e8f84da0e6cc889",
       "size": 498
     },
+    "core/trace.mjs": {
+      "role": "runtime",
+      "sha256": "92a02876ce06e9a19f0e9b662b092ed6be7bab016fd04926129c51f0cf41877e",
+      "size": 6321
+    },
     "docs/sdk.md": {
       "role": "documentation",
-      "sha256": "55d2e3941434c68d4b826420e48d0f021a2fc2bf10f4999dfaf4c728da53c9df",
-      "size": 2847
+      "sha256": "f433eb12cb0aa027e9cd0f172a2efc93cc49ed42f3588975887e70736ed32f79",
+      "size": 3070
     },
     "examples/ask.nex": {
       "role": "example",
@@ -232,8 +237,8 @@
     },
     "nexc": {
       "role": "cli",
-      "sha256": "5b70357affb8d56c40e85132d6dcc60408f79ff87c1f814785f18a06ed708d4d",
-      "size": 4679
+      "sha256": "72e508ee63d9c470afdcfa640f6d3f4ce607cfa528d1d08daf74c532c8d9004e",
+      "size": 5035
     },
     "nexlib/canvas.nex": {
       "role": "library",
@@ -267,7 +272,7 @@
     },
     "package.json": {
       "role": "runtime",
-      "sha256": "d4be1c2709bdf1adac77de8fab10d24b540321d5ba3ce1200e420d9b14fd34c4",
+      "sha256": "52b97e0c7014c8a14930f3de3297e4462285ed612952a104b4b2d8cb88841d7e",
       "size": 339
     },
     "profiles/dsp.nex": {
@@ -302,8 +307,8 @@
     },
     "tools/run.mjs": {
       "role": "tool",
-      "sha256": "243975d58eee1ffafafd129dc652df1bd7337dd4bbbf9f2d948ca2ad37977d5d",
-      "size": 999
+      "sha256": "ef2557db61cc535c8825c4bdc164d3930a46f9559283c1e83e93845e20b5d573",
+      "size": 1655
     },
     "tools/synth.mjs": {
       "role": "tool",
@@ -317,5 +322,5 @@
     }
   },
   "schema": 1,
-  "version": "0.3.0-dev.8"
+  "version": "0.3.0-dev.9"
 }

@@ -54,5 +54,7 @@ export function project(text,{name='',resolve,library=false}={}) {
     done.add(key)
   }
   visit(name,text,true)
-  return {units,length}
+  // Preserve the entry name for trace playback, including archived projects.
+  // The root unit still uses an empty diagnostic prefix.
+  return {units,length,name}
 }

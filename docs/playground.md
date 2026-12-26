@@ -32,6 +32,14 @@ Open `build/nex-playground.html` in a current browser with JavaScript, Web Worke
 
 The final function determines the profile. See [runtime profiles](profiles.md) for the signatures of `draw`, `update` and `paint`, `pixel` and `score`. Other entry points must accept and return only `u32`, `i32` or `bool`. Focus a live screen for arrows, Space, Enter, R and keys 1 through 8. Pause stops the clock. Step and explicit input advance a paused program. With reduced motion enabled, live scenes start paused.
 
+## Play back an execution
+
+Select **Quarter turn** and choose **Trace** or press **Ctrl/⌘ + Shift + Enter**. The first step enters `turn`. Advance twice with the slider's Right Arrow key to enter `run` in `compass.nex`. Choose **Caller** to see `bearing = 45` in `main.nex`. **Last** shows the return value `135`.
+
+Select an event in the list or use **First**, **Last** and the arrow buttons. **Source** closes the recording and selects the corresponding token in the editor. Standard `@` modules are viewable in the recording. Only editable sources offer the jump button.
+
+**Trace** starts a separate execution for scalar programs and document filters. For an imported filter, use **Run** first to reveal the document controls. Tracing leaves a previously saved preview intact and never enables downloads for a changed draft. A trap or a step limit opens the last recorded event. See [the trace guide](tracing.md) for limits and data handling.
+
 ## Document filters
 
 Select **Byte counts**. The built-in example runs on `BANANA` and selects byte `0x41`. Each of the 256 bars represents one byte value. Click a bar or focus the slider and use the arrow keys to inspect an exact count. The chart reads the same [512-byte table](cli.md#filter-a-document) that the CLI and the [NEXUS workshop](https://github.com/i-mperator/NEXUS-OS/blob/main/docs/OS.md#inspect-a-document) can save.

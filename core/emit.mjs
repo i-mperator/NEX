@@ -256,11 +256,28 @@ const ops = {'+':106,'-':107,'*':108,'/':110,'%':112,'&':113,'|':114,'^':115,'<<
   '==':70,'!=':71,'<':73,'>':75,'<=':77,'>=':79}
 
 const signedOps = {'/':109,'%':111,'>>':117,'<':72,'>':74,'<=':76,'>=':78}
-function wasmBody(f,bufferSize,bindings) {
+function wasmBody(f,bufferSize,bindings,observe) {
   const scratch=f.usesRanges?5:f.usesDivision || f.usesOffer?3:f.usesPut || f.usesRecords || f.usesSpan || bufferSize?2:f.usesMatch || f.usesIndexed?1:0
   const count = f.vars.length - f.params.length + scratch
   const out = count ? [1,...leb(count),127] : [0]
   let ifDepth=0, loop
+  // The trace import is an identity function on i32. It sees the value
+  // already on the stack, including effects of nested calls, exactly once.
+  function probe(node,event,keep=false,width=0) {
+    if (!observe) return
+    const site=observe(f,node,event,width)
+    if (!keep) out.push(65,0)
+    out.push(65,...leb(site,true),16,...leb(bindings.length-1))
+    if (!keep) out.push(26)
+  }
+  function statement(n) {
+    if (n.op!=='while') probe(n,'at')
+    emit(n)
+    switch (n.op) {
+      case 'write': case 'write16': case 'write32':
+      case 'fill': case 'copy': case 'storeField': probe(n,'done')
+    }
+  }
   function fieldAddress(n) {
     emit(n.base)
     if (!n.subscript) return
@@ -271,6 +288,7 @@ function wasmBody(f,bufferSize,bindings) {
     out.push(34,...slot,65,...leb(max,true),75,4,64,0,11,32,...slot)
     // The base stays on the operand stack across nested expressions.
     emit(n.subscript)
+    probe(n,'subscript',true)
     out.push(34,...slot,65,...leb(n.count,true),79,4,64,0,11,32,...slot)
     if (n.bytes!==1) out.push(65,n.bytes===2?1:2,116)
     out.push(106)
@@ -331,6 +349,7 @@ function wasmBody(f,bufferSize,bindings) {
         const index=leb(f.vars.length),ptr=leb(f.vars.length+1)
         emit(n.buffer)
         emit(n.index)
+        if (bufferSize) probe(n,'offset',true,n.bytes.length)
         out.push(34,...index)
         if (bufferSize) {
           if (n.bytes.length>bufferSize) throw RangeError('string exceeds buffer')
@@ -383,6 +402,7 @@ function wasmBody(f,bufferSize,bindings) {
         const index=leb(f.vars.length),ptr=leb(f.vars.length+1)
         const max=262144-n.bytes
         n.args.forEach(emit)
+        if (bufferSize) probe(n,'offset',true,n.bytes)
         out.push(33,...index,34,...ptr,65,...leb(max,true),75,4,64,0,11)
         if (bufferSize) {
           const limit=Math.max(0,bufferSize-n.bytes+1)
@@ -406,6 +426,7 @@ function wasmBody(f,bufferSize,bindings) {
         const bytes=n.op.endsWith('32')?4:n.op.endsWith('16')?2:1
         emit(n.args[0]); emit(n.args[1])
         if (bufferSize) {
+          probe(n,'offset',true,bytes)
           // Save the index before the unsigned check. An out-of-range write
           // traps before evaluating its value, just like guest NEXC.
           const index=leb(f.vars.length),ptr=leb(f.vars.length+1)
@@ -420,25 +441,31 @@ function wasmBody(f,bufferSize,bindings) {
         else out.push(bytes===4?40:bytes===2?47:45,0,0)
         break
       }
-      case 'set': emit(n.value); out.push(33,...leb(n.variable.slot)); break
-      case 'discard': emit(n.value); out.push(26); break
-      case 'return': emit(n.value); out.push(15); break
+      case 'set': emit(n.value); probe(n,'value',true); out.push(33,...leb(n.variable.slot)); break
+      case 'discard': emit(n.value); probe(n,'value',true); out.push(26); break
+      case 'return': emit(n.value); probe(n,'value',true); out.push(15); break
       case 'if':
-        emit(n.test); out.push(4,64)
+        emit(n.test); probe(n,'value',true); out.push(4,64)
         ifDepth++
-        n.yes.forEach(emit); out.push(5)
-        n.no.forEach(emit); out.push(11)
+        n.yes.forEach(statement); out.push(5)
+        n.no.forEach(statement); out.push(11)
         ifDepth--
         break
       case 'while': {
         const outer=loop
         loop={depth:ifDepth,exit:n.iterator?2:1}
         out.push(2,64,3,64)
-        emit(n.test); out.push(69,13,1)
+        probe(n,'at')
+        if (observe && n.iterator) {
+          out.push(32,...leb(n.iterator.slot))
+          probe(n,'iterator',true)
+          out.push(26)
+        }
+        emit(n.test); probe(n,'value',true); out.push(69,13,1)
         // A counted loop has an inner block. Branching to its end
         // runs the increment before testing the condition again.
         if (n.iterator) out.push(2,64)
-        n.body.forEach(emit)
+        n.body.forEach(statement)
         if (n.iterator) {
           const i=leb(n.iterator.slot)
           out.push(11,32,...i,65,1,106,33,...i)
@@ -448,6 +475,7 @@ function wasmBody(f,bufferSize,bindings) {
         break
       }
       case 'break': case 'continue':
+        probe(n,'done')
         out.push(12,...leb(ifDepth-loop.depth+(n.op==='break'?loop.exit:0)))
         break
       default:
@@ -459,7 +487,15 @@ function wasmBody(f,bufferSize,bindings) {
         else out.push(n.a.type==='i32' ? signedOps[n.op] ?? ops[n.op] : ops[n.op])
     }
   }
-  f.body.forEach(emit)
+  if (observe) {
+    probe(f,'enter')
+    for (const param of f.params) {
+      out.push(32,...leb(param.slot))
+      probe(param,'param',true)
+      out.push(26)
+    }
+  }
+  f.body.forEach(statement)
   return vec(out.concat(11))
 }
 
@@ -467,7 +503,7 @@ function wasmBody(f,bufferSize,bindings) {
 export const detachedChannel=Object.freeze({send:()=>0,recv_or:fallback=>fallback,peer:()=>0,chime:()=>0,
   phrase:()=>0,inks:()=>0,offer:()=>0,wait_input:()=>0})
 
-export function emitWasm(fs,{bufferSize=0}={}) {
+export function emitWasm(fs,{bufferSize=0,observe}={}) {
   if (!Number.isInteger(bufferSize) || bufferSize<0 || bufferSize>262144) throw RangeError('bufferSize')
   const types = fs.map(f=>[96,...vec(f.params.map(()=>127)),1,127])
   // Imports precede all defined functions in the function index space,
@@ -478,9 +514,15 @@ export function emitWasm(fs,{bufferSize=0}={}) {
     types.push([96,...vec(id==='peer' || id==='wait_input'?[]:id==='offer'?[127,127]:[127]),1,127])
     return [...exportName('nexus'),...exportName(id),0,...leb(index)]
   })
+  if (observe) {
+    const index=types.length
+    types.push([96,2,127,127,1,127]) // (value, site) -> value
+    imports.push([...exportName('debug'),...exportName('step'),0,...leb(index)])
+    bindings.push('$trace')
+  }
   const exports = fs.map(f=>[...exportName(f.id),0,...leb(bindings.length+f.index)])
   exports.push([...exportName('$memory'),2,0])
   return Uint8Array.from([0,97,115,109,1,0,0,0].concat(
     section(1,list(types)), imports.length?section(2,list(imports)):[], section(3,list(fs.map(f=>leb(f.index)))),
-    section(5,[1,1,4,4]), section(7,list(exports)), section(10,list(fs.map(f=>wasmBody(f,bufferSize,bindings))))))
+    section(5,[1,1,4,4]), section(7,list(exports)), section(10,list(fs.map(f=>wasmBody(f,bufferSize,bindings,observe))))))
 }

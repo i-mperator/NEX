@@ -35,6 +35,9 @@ with tempfile.TemporaryDirectory() as temp:
     summary = json.loads(cli(root / 'examples/root.nex', '--check', '--json'))
     assert summary['ok'] and summary['modules'] == ['@math.nex']
     assert cli(root / 'examples/root.nex', '--run', '1764') == b'42\n'
+    traced = json.loads(cli(root / 'examples/main.nex', '--trace', '--json', '6'))
+    assert traced['status'] == 'ok' and traced['value'] == 135
+    assert {s['file'] for s in traced['sites']} == {'main.nex', 'compass.nex'}
 
     subprocess.run(['node', root/'tools/preview.mjs', root/'examples/koi.nex', 'koi.bin', '0', '12'],
                    cwd=temp, check=True, timeout=10)

@@ -172,9 +172,49 @@
       <span class="light" aria-hidden="true"></span>
       <span id="status" role="status" aria-atomic="true"></span>
       <button id="jump" data-i="jump" hidden></button>
+      <button id="trace" hidden aria-haspopup="dialog" aria-keyshortcuts="Control+Shift+Enter Meta+Shift+Enter">
+        <svg aria-hidden="true"><use href="#stepIcon"/></svg><span data-i="trace"></span>
+      </button>
       <span id="engine">NEX <span>VERSION</span></span>
     </div>
   </main>
+
+  <dialog id="history" aria-labelledby="traceTitle">
+    <div class="dialog-title">
+      <h2 id="traceTitle" data-i="traceTitle"></h2>
+      <button data-close data-label="close"><svg><use href="#close"/></svg></button>
+    </div>
+    <div id="traceResult" role="status"></div>
+    <div class="traceTop" role="group" data-label="traceStack">
+      <code id="callPath"></code>
+      <span id="traceDepth"></span>
+    </div>
+    <div class="traceGrid">
+      <div>
+        <div class="traceLocation">
+          <code id="traceFile"></code>
+          <button id="traceJump" data-i="traceJump"></button>
+        </div>
+        <pre id="traceSource" tabindex="0" role="region" data-label="traceSource"></pre>
+        <div id="traceValue" aria-live="polite" aria-atomic="true"></div>
+      </div>
+      <div class="traceLog">
+        <h3 data-i="traceSteps"></h3>
+        <ol id="stepList"></ol>
+      </div>
+    </div>
+    <div class="traceSeek">
+      <button id="tracePrev" data-label="tracePrev">←</button>
+      <input id="traceCursor" type="range" min="1" value="1" data-label="traceSteps">
+      <button id="traceNext" data-label="traceNext">→</button>
+      <output id="traceCount" for="traceCursor"></output>
+    </div>
+    <div class="traceActions">
+      <button id="traceHome" data-i="traceHome"></button>
+      <button id="traceEnd" data-i="traceEnd"></button>
+      <button id="traceOut" data-i="traceOut"></button>
+    </div>
+  </dialog>
 
   <dialog id="help" aria-labelledby="helpTitle">
     <div class="dialog-title">
@@ -187,6 +227,8 @@
     return n &gt; 8 ? 0b1111_0000 : 7;
 }</pre>
     <p data-i="limits"></p>
+    <h3 data-i="traceTitle"></h3>
+    <p data-i="traceHelp"></p>
     <h3 data-i="keyboard"></h3>
     <p data-i="shortcuts"></p>
     <h3 data-i="music"></h3>

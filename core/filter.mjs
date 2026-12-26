@@ -18,12 +18,12 @@ export function filterProgram(source) {
 
 // A fresh instance gives each call a private input and a zeroed output.
 // Execute only trusted finite programs when using this in-process API.
-export function filterInstance(module) {
+export function filterInstance(module,imports={nexus:detachedChannel}) {
   return (input,arg=0)=>{
     if (!(input instanceof Uint8Array)) throw TypeError('expected bytes')
     if (input.length>DOCUMENT_SIZE) throw RangeError('input too large')
     if (!Number.isInteger(arg) || arg<0 || arg>0xffffffff) throw RangeError('expected u32')
-    const {filter,$memory}=new WebAssembly.Instance(module,{nexus:detachedChannel}).exports
+    const {filter,$memory}=new WebAssembly.Instance(module,imports).exports
     const bytes=new Uint8Array($memory.buffer)
     bytes.set(input)
     const length=filter(0,input.length,DOCUMENT_SIZE,arg)>>>0

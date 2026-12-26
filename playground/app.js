@@ -17,6 +17,15 @@ const strings={
   source:['NEX source code','Исходный код NEX'], restore:['Restore','Вернуть'],
   preview:['Preview','Результат'], screen:['Program display','Экран программы'],
   pause:['Pause','Пауза'], resume:['Play','Пуск'], step:['Step','Шаг'], jump:['Go to error','К ошибке'],
+  trace:['Trace','Шаги'], traceTitle:['Execution trace','Ход программы'],
+  traceHelp:['Trace runs a scalar program or a document filter and records up to 2,048 steps. Use the slider to read the recording. Caller resumes after a nested call. Source opens the line in a draft. Built-in @ files are read-only.',
+             'Кнопка «Шаги» запускает вычисление или фильтр и записывает до 2048 шагов. Листай запись ползунком. «Выше» переходит к следующей команде внешней функции. «К коду» открывает нужную строку. Модули @ доступны для чтения.'],
+  traceReady:['Trace recorded.','Шаги записаны.'], traceStopped:['Trace stopped.','Запись остановлена.'],
+  traceLimit:['Step limit reached. The result is unknown.','Достигнут предел шагов. Результат неизвестен.'],
+  traceReturn:['Result','Результат'], traceStack:['Call stack','Стек вызовов'],
+  traceDepth:['Depth','Глубина'], traceJump:['Source','К коду'], traceSource:['Source location','Строка программы'],
+  traceSteps:['Steps','Шаги'], tracePrev:['Previous step','Предыдущий шаг'], traceNext:['Next step','Следующий шаг'],
+  traceHome:['First','Начало'], traceEnd:['Last','Конец'], traceOut:['Caller','Выше'],
   touch:['Voice keys','Клавиши голосов'], voices:['Send a key from 1 to 8','Отправить клавишу от 1 до 8'],
   draft:['Current source including unsaved edits','Текущий текст со всеми изменениями'],
   module:['Compiled module for a compatible host','Модуль для совместимой среды'],
@@ -182,10 +191,13 @@ document.addEventListener('selectionchange',position)
 $('jump').onclick=()=>{
   if (!locationHint) return
   const {target,line,column}=locationHint
+  focusSource(target,line,column)
+}
+function focusSource(target,line,column,inspect=false) {
   if (target!==active) {
     const message=rawMessage
-    selectDraft(target)
-    status('worker','error',message)
+    selectDraft(target,false,inspect)
+    if (!inspect) status('worker','error',message)
   }
   const lines=source.value.split('\n')
   const i=Math.min(line-1,lines.length-1)
@@ -198,7 +210,7 @@ $('jump').onclick=()=>{
   moveEditor()
 }
 
-let worker=null,timer,deadline,busy=false,building=false
+let worker=null,timer,deadline,busy=false,building=false,recording=false
 let built=null,shown=null,paused=false,waiting=false,events=0,held=0,hasInput=false
 const reduced=matchMedia('(prefers-reduced-motion: reduce)')
 const blobURL=URL.createObjectURL(new Blob([workerSource],{type:'text/javascript'}))
@@ -209,6 +221,17 @@ const documents=documentPanel({
   get:$,tr,changed:editDraft,status,limit:DOCUMENT_SIZE,
   run:()=>$('run').click(),
   save:(bytes,ext)=>download(new Blob([bytes],{type:'application/octet-stream'}),stem()+'-result.'+ext)
+})
+const showTrace=tracePanel({
+  get:$,tr,
+  resolve(file) {
+    if (file===draft.name) return {text:draft.source,target:active}
+    const target=draft.group?.members.get(file)
+    if (target) return {text:drafts.get(target).source,target}
+    const module=library.find(([name])=>name===file)
+    return {text:module?.[1] || '',target:null}
+  },
+  jump:(...args)=>focusSource(...args,true)
 })
 const canPlay=()=>Boolean(worker && built?.mode==='live')
 function controls() {
@@ -222,6 +245,7 @@ function controls() {
   $('controls').hidden=shown?.mode!=='live'
   $('transport').hidden=documents.visible || shown?.mode==='score' || shown?.mode==='scalar'
   $('docRun').textContent=tr(building?'stop':'applyFilter')
+  $('trace').hidden=building || Boolean(built && !['scalar','filter'].includes(built.mode))
   input.disabled=built?.mode==='filter' && !built.argument
   $('scoreActions').hidden=!built?.track
   if (!built?.track) $('toGarden').hidden=true
@@ -278,13 +302,13 @@ function dispose() {
   clearTimeout(deadline)
   worker?.terminate()
   worker=null
-  building=busy=hasInput=waiting=false
+  building=busy=hasInput=waiting=recording=false
   held=events=0
 }
 function fail(key,message='') {
+  if (!recording) built=null
   audio.close()
   dispose()
-  built=null
   controls()
   status(key,'error',message)
 }
@@ -312,6 +336,14 @@ function receive(data) {
   clearTimeout(deadline)
   busy=building=false
   if (data.error) return fail('worker',data.error)
+  if (data.report) {
+    dispose()
+    controls()
+    if (data.report.status==='ok') status('traceReady')
+    else status('traceStopped','draft')
+    showTrace(data.report)
+    return
+  }
   if (data.mode) {
     built={bytes:data.bytes,c:data.c,mode:data.mode,track:data.track,archive:data.archive,argument:data.argument}
     documents.present(data,active==='histogram' && draft.source===draft.original)
@@ -344,12 +376,15 @@ function receive(data) {
   } else frameLabel()
   schedule()
 }
-function runProgram() {
+function runProgram(trace=false) {
   audio.close()
   dispose()
-  built=null
+  recording=trace
+  if (!recording) {
+    built=null
+    documents.invalidate()
+  }
   paused=reduced.matches
-  documents.invalidate()
   if (documents.visible && documents.tooLarge) return fail('docLimit')
   if (!draft.source.trim()) return fail('empty')
   if (encoder.encode(draft.source).length>MODULE_BYTES) return fail('limit')
@@ -366,9 +401,10 @@ function runProgram() {
     const group=draft.group && {name:draft.name,modules:[...draft.group.members]
       .filter(([,id])=>id!==active).map(([name,id])=>[name,drafts.get(id).source])}
     const documentBytes=documents.visible ? documents.bytes : undefined
-    request({type:'run',source:draft.source,input:draft.input,library,group,documentBytes})
+    request({type:recording?'trace':'run',source:draft.source,input:draft.input,library,group,documentBytes,name:draft.name})
   } catch { fail('worker') }
 }
+$('trace').onclick=()=>{if (!$('trace').hidden) runProgram(true)}
 $('run').onclick=()=>{
   if (!building) return runProgram()
   dispose()
@@ -487,7 +523,7 @@ source.onpaste=e=>{
     status('limit','error')
   }
 }
-function selectDraft(id,reset=false) {
+function selectDraft(id,reset=false,inspect=false) {
   if (draft) Object.assign(draft,{top:source.scrollTop,left:source.scrollLeft,
     start:source.selectionStart,end:source.selectionEnd})
   audio.close()
@@ -509,7 +545,8 @@ function selectDraft(id,reset=false) {
   screenCanvas.hidden=documents.visible
   context.clearRect(0,0,screenCanvas.width,screenCanvas.height)
   controls()
-  if (!Object.hasOwn(samples,id)) status(draft.group?'projectOpen':'imported','draft')
+  if (inspect) status('traceSource','draft')
+  else if (!Object.hasOwn(samples,id)) status(draft.group?'projectOpen':'imported','draft')
   else if (documents.dirty || draft.source!==draft.original || (draft.group && [...draft.group.members.values()]
     .some(key=>drafts.get(key).source!==drafts.get(key).original))) status('edited','draft')
   else runProgram()
@@ -630,7 +667,7 @@ document.addEventListener('keydown',e=>{
   if (document.querySelector('dialog[open]')) return
   if ((e.ctrlKey || e.metaKey) && e.key==='Enter') {
     e.preventDefault()
-    if (!e.repeat) $('run').click()
+    if (!e.repeat) $(e.shiftKey?'trace':'run').click()
   } else if (e.key==='Enter' && e.target===input) {
     e.preventDefault()
     if (!e.repeat) runProgram()

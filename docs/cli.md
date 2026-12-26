@@ -31,6 +31,10 @@ The three results are `42`, `55` and `5`. The final function may take zero or mo
 
 The host instantiates WebAssembly in a separate Node process with a three-second timeout, including loading and compilation. Host devices and peer channels are detached. Use the [profile tools](profiles.md) for graphics, music, paired programs and byte filters. Native output still requires a trusted execution environment.
 
+## Trace a call
+
+Run `./nexc examples/main.nex --trace 6` to follow the call from `main.nex` into `compass.nex`. For a document filter use `./nexc examples/histogram.nex --trace-filter examples/fib.nex`. Add `--json` immediately after the trace flag for machine-readable events. See [the trace guide](tracing.md) for the exit statuses, limits and a failed array access.
+
 ## Filter a document
 
 Write the result to a new path. A shell opens a redirected file before it starts the compiler, so choosing the input path as the destination can destroy the input.

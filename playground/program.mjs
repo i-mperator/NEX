@@ -8,16 +8,27 @@ import {sampleScore} from '../core/score.mjs'
 import {W,H} from '../profiles/raster.mjs'
 import {parseScalar,callScalar} from '../core/scalar.mjs'
 import {DOCUMENT_SIZE,validateFilter,filterInstance} from '../core/filter.mjs'
+import {traceProgram} from '../core/trace.mjs'
 
-// This function and its returned frame callbacks run only in a dedicated
-// worker in the browser. The host can terminate an unbounded NEX loop.
-export function compileProgram(source,input,library,group,documentBytes) {
+function draftProject(source,library,group) {
   if (!source.trim()) throw SyntaxError('Write a function or select an example.')
   if (new TextEncoder().encode(source).length>MODULE_BYTES) throw RangeError('Source exceeds 8192 UTF-8 bytes.')
   const name=group ? localSourceName(group.name) : 'main.nex'
   const local=new Map(group?.modules)
-  const unit=project(source,{name,library:!group,
+  return project(source,{name,library:!group,
     resolve:name=>name.startsWith('@') ? library.get(name) : local.get(name)})
+}
+
+export function traceDraft(source,input,library,group,documentBytes,name) {
+  const unit=draftProject(source,library,group)
+  const args=input.trim() ? input.split(',') : []
+  return traceProgram(unit,args,{document:documentBytes,name:group?.name || name})
+}
+
+// This function and its returned frame callbacks run only in a dedicated
+// worker in the browser. The host can terminate an unbounded NEX loop.
+export function compileProgram(source,input,library,group,documentBytes) {
+  const unit=draftProject(source,library,group)
   const tree=parse(unit)
   const entry=tree.at(-1)
   const signature=entry.id+'('+entry.params.map(p=>p.type).join(', ')+') → '+entry.type

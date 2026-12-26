@@ -40,7 +40,7 @@ function tokenize(source) {
     .filter(([s]) => !/^\s|^\/\//.test(s))
 }
 
-export function parse(input) {
+export function parse(input,{locations}={}) {
   const units=typeof input==='string'?[{text:input,body:0,name:''}]:input.units
   let source,tokens,file,previous
   let pos = 0, fn, defining = false, loops = 0
@@ -48,6 +48,12 @@ export function parse(input) {
   const calls=units.length>1?[]:null
   let totalFields=0
   const peek = () => tokens[pos]?.[0]
+  // Opt-in source mapping. Keep normal trees, including their serialization,
+  // independent of project paths and of any debugging metadata.
+  function locate(node,at) {
+    if (locations) locations.set(node,{file,offset:tokens[at].index,word:tokens[at][0]})
+    return node
+  }
   function error(message, at = pos) {
     const lines = source.slice(0, tokens[at]?.index ?? source.length).split('\n')
     throw new SyntaxError((file?file+':':'')+`${lines.length}:${[...lines.at(-1)].length+1}: ${message}`)
@@ -409,9 +415,10 @@ export function parse(input) {
     return expected ? asType(node,expected) : node
   }
   function conditional() {
+    const at=pos-1
     const test=expr('bool'), yes=block()
     const no = !take('else') ? [] : take('if') ? [conditional()] : block()
-    return {op:'if',test,yes,no}
+    return locate({op:'if',test,yes,no},at)
   }
   function block(loop=false) {
     if (loop) loops++
@@ -420,10 +427,11 @@ export function parse(input) {
     const body = []
     need('{')
     while (!take('}')) {
+      const at=pos
       if (['return','break','continue'].includes(body.at(-1)?.op)) error('unreachable statement')
       if ((peek()==='break' || peek()==='continue') && tokens[pos+1]?.[0]===';') {
         if (!loops) error('expected enclosing loop')
-        body.push({op:peek()})
+        body.push(locate({op:peek()},at))
         pos+=2
         continue
       }
@@ -446,12 +454,12 @@ export function parse(input) {
         const set = (variable,value) => ({op:'set',variable,value})
         const loop = block(true)
         fn.names.delete(id)
-        body.push(set(iterator,from),set(bound,until),
-          {op:'while',test:{op:'<',a:ref(iterator),b:ref(bound),type:'bool'},body:loop,iterator})
+        body.push(locate(set(iterator,from),at),locate(set(bound,until),at),
+          locate({op:'while',test:{op:'<',a:ref(iterator),b:ref(bound),type:'bool'},body:loop,iterator},at))
         continue
       }
       if (take('while')) {
-        body.push({op:'while', test:expr('bool'), body:block(true)})
+        body.push(locate({op:'while', test:expr('bool'), body:block(true)},at))
         continue
       }
       if (take('return')) {
@@ -489,6 +497,7 @@ export function parse(input) {
         }
       }
       need(';')
+      locate(body.at(-1),at)
     }
     fn.names = outer
     if (loop) loops--
@@ -516,7 +525,7 @@ export function parse(input) {
     need('fn')
     const id = name()
     if (functions.has(id) || constants.has(id) || records.has(id)) error(`duplicate function ${id}`,pos-1)
-    fn = {id, index:functions.size, vars:[], names:new Map()}
+    fn = locate({id, index:functions.size, vars:[], names:new Map()},pos-2)
     if (calls) calls.push([])
     need('(')
     if (!take(')')) {

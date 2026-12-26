@@ -25,7 +25,7 @@ const library=Object.entries(JSON.parse(read('sdk.json')).files)
 // These modules use one-line named imports and declaration exports. Check
 // the result as a classic worker so new syntax or collisions fail the build.
 const modules=['core/frontend','core/names','core/project','core/archive','core/emit','profiles/raster',
-  'core/raster','core/scalar','core/filter','core/surface','core/live','core/score','playground/program','playground/worker']
+  'core/raster','core/scalar','core/filter','core/trace','core/surface','core/live','core/score','playground/program','playground/worker']
 const bundle=names=>names.map(file=>
   read(file+'.mjs').replace(/^(?:import \{.*\}|export \*) from '.*'$/gm,'')
     .replace(/^export (?=(?:async function|function|const) )/gm,'')).join('\n;\n')
@@ -37,7 +37,7 @@ const js=["'use strict'",'const workerSource='+json(worker),'const samples='+jso
   'const library='+json(library),'const keys='+json(keys),'const palette='+json(palette),
   'const mixer='+json(Buffer.from(mixerBytes()).toString('base64')),
   'const table='+json([...oscillatorTable()]),'const songPatterns='+json(songsData),
-  bundle(['core/names','core/archive','core/diagnostic','core/music','core/sound','playground/deck','playground/documents']),
+  bundle(['core/names','core/archive','core/diagnostic','core/music','core/sound','playground/deck','playground/documents','playground/trace']),
   read('playground/app.js')].join(';\n')
 new Script(js)
 if (/<\/(?:script|style)/i.test(js+css)) throw Error('Unexpected closing tag')

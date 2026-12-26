@@ -6,6 +6,8 @@ Changes here describe work on the development branch. Version identifiers and re
 
 ### Added
 
+- [Execution traces](docs/tracing.md) for scalar programs and filters, with source locations, JSON output, array failure details and playback in Playground.
+
 - [Document filters in Playground](docs/playground.md#document-filters) with five examples, separate file input, hex output and interactive byte counts.
 
 - [Koi Pond](docs/playground.md#koi-pond), an interactive NEX example with signed height fields, touch controls and eight music inputs.

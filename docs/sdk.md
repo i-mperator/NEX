@@ -14,6 +14,8 @@ console.log(new WebAssembly.Instance(m).exports.run(1764))'
 
 Both executions return `42`. This example imports `@math.nex` from the standard modules next to the compiler. Keep the directory layout intact.
 
+Use `node nexc examples/main.nex --trace 6` to see `compass.nex` return `45` before the caller returns `135`. Add `--json` immediately after `--trace` for a machine-readable recording. Trace data can contain input values.
+
 Use `node nexc examples/fib.nex -o fib.c` for C11. On Linux x86-64, `node nexc examples/lens.nex -o lens.elf` creates a raster program. Running `./lens.elf > lens.ppm` produces a 320 × 192 RGB image. Only execute programs from trusted sources.
 
 Try a program with local and standard imports. The first command prints `135`. The second creates a new source ZIP for the Linux NEXUS OS launcher, which accepts it with `--try turn.nex.zip`.

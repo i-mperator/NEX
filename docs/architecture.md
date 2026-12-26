@@ -32,6 +32,12 @@ For a `match` expression the front end resolves the integer labels and checks al
 
 The audio tool produces a score in a separate process and instantiates the fixed mixer source in Wasm for playback. The same source compiles to C for the OS. The [Playground](playground.md) and NEXUS OS's Vitrazh editor share [the Web Audio player](../core/sound.mjs). Both consume fixed-length note masks from a worker. The player runs the trusted mixer, loops a stereo buffer and keeps voice levels aligned with the audio clock. Graphics and audio tests compare concrete bytes.
 
+## Execution tracing
+
+[core/trace.mjs](../core/trace.mjs) asks the parser for a separate source map and the Wasm emitter for observation calls. A probe passes a value already on the operand stack and a site number to a host function. Returning the same 32-bit pattern preserves evaluation order. The observer keeps the pending statement for each call so a nested return cannot misattribute a subsequent trap.
+
+Regular Wasm output omits the observation import. The [trace tests](../tests/trace.mjs) check this property, compare the shared scalar cases, and exercise an indexed assignment whose operands mutate a buffer. [Playground](playground.md#play-back-an-execution) navigates the recorded events without executing the program again.
+
 ## Source projects
 
 The browser worker receives a snapshot of one selection. Its resolver reads local names from that snapshot and `@` names from the embedded library. The CLI uses bounded file reads for `--pack`. Both paths use [the same name rules](../core/names.mjs) and [diagnostic parser](../core/diagnostic.mjs). A [source archive](../core/archive.mjs) visits the resolved units, places the entry first and omits library units. It never enumerates the source directory.

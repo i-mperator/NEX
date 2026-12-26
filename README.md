@@ -95,6 +95,7 @@ The two repositories also share a [landscape drawn in NEX](docs/images/horizon.n
 
 | Try | Run from the repository root |
 | --- | --- |
+| [Trace a call across two files](docs/tracing.md) | `./nexc examples/main.nex --trace 6` |
 | [Emit C11](examples/fib.nex) | `./nexc examples/fib.nex -o build/fib.c` |
 | Build an object file | `./nexc examples/fib.nex -o build/fib.o` |
 | [Filter text](docs/cli.md#filter-a-document) | `./nexc examples/caps.nex --filter examples/fib.nex` |
