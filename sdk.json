@@ -115,6 +115,11 @@
       "sha256": "a0d728b9263e0f9f5a21dd423de67f7049b4bc232764aa622f4a7a9b824d32f6",
       "size": 187
     },
+    "examples/garden.nex": {
+      "role": "example",
+      "sha256": "4581c60bcd0ee17b104eea4eaaf94767a8bb7f90e279d2f24304c44e1aa2590a",
+      "size": 4405
+    },
     "examples/lantern.nex": {
       "role": "example",
       "sha256": "86162971f38b529309c889cc6fbe5a8550a17365127001f6d5afb015dbf9f074",

@@ -30,6 +30,12 @@ The interactive [live host](../core/live.mjs) supports two other arrangements.
 
 All scalar arguments and results in these entries are `u32`. Interactive host functions include color updates, input waiting, note playback and document offers when the runtime provides the corresponding capability. See [surface.mjs](../core/surface.mjs) for event fields.
 
+### Star Garden
+
+[Garden](../examples/garden.nex) uses `draw` and four standard modules. Each flower grows in a 20-pixel lane. A click changes the height in that lane. Keys 1 through 8 light the flowers from left to right. Space switches the palette and R restores the starting layout. The eight three-bit music levels control the light independently. A silent player still animates the stems.
+
+The first eight bytes of state hold target heights, the next eight hold current heights and the next eight hold light levels. The seed stores eight four-bit heights, lowest lane first. Zero selects the built-in arrangement. The [test](../tests/garden.mjs) drives this surface from Node.
+
 ## Scores, drawings and cards
 
 `fn score(t:u32)->u32` or `fn score(t:u32,n:u32)->u32` produces a chord mask. The host samples 256 consecutive sixteenth-note positions and retains the low byte. The optional CLI argument to `-o song.wav` or `-o song.nxm` sets tempo. Try [orbit.nex](../examples/orbit.nex), [polar.nex](../examples/polar.nex) and [rain.nex](../examples/rain.nex).

@@ -1,0 +1,151 @@
+use "@canvas.nex";
+use "@input.nex";
+use "@notes.nex";
+
+// Star Garden. One flower for each voice in the NEXUS music player.
+// Click to plant, 1..8 to bloom, Space to change the sky, R to reset.
+const Season:u32 = State + 24;
+
+fn sky(p:buf,warm:bool)->u32 {
+    tint(p,0,0x080f20);
+    tint(p,1,warm ? 0x301c3d : 0x101a36);
+    tint(p,2,warm ? 0x542a50 : 0x172b4b);
+    tint(p,3,warm ? 0x874060 : 0x204463);
+    tint(p,4,warm ? 0xca6464 : 0x336578);
+    tint(p,5,warm ? 0xf49b78 : 0x519393);
+    tint(p,6,warm ? 0xffcf8f : 0x8acdb3);
+    tint(p,7,0x0d2634);
+    tint(p,8,0x125052);
+    tint(p,9,0x2a9380);
+    tint(p,10,0x72e0ab);
+    tint(p,11,0xd4ffbf);
+    tint(p,12,warm ? 0xc13e73 : 0xdf633d);
+    tint(p,13,warm ? 0xf382a2 : 0xffa34f);
+    tint(p,14,warm ? 0xffc7d5 : 0xffdf8f);
+    tint(p,15,0xfffae0);
+    palette(p);
+    return 0;
+}
+
+fn night(p:buf,t:u32)->u32 {
+    for y in 0..96 {
+        fill(p,y*160,160,1+y/12);
+    }
+    for i in 0..89 {
+        let x:u32=(i*41+i*i*13)%160;
+        let y:u32=(i*17+i*i*3)%52;
+        write(p,y*160+x,((i+t/5)&15)==0 ? 15 : 5);
+    }
+    for dy in -11..12 {
+        for dx in -11..12 {
+            let d:i32=dx*dx+dy*dy;
+            if d<=121 && (dx-5)*(dx-5)+(dy+4)*(dy+4)>91 {
+                dot(p,116+dx,18+dy,d>98 ? 14 : 15);
+            }
+        }
+    }
+    for x in 0..160 {
+        let far:u32=53+u32((sin256(x*3)+sin256(x*7)/3)>>5);
+        let hill:u32=68+u32(sin256(x*2+32)>>5);
+        for y in far..hill {write(p,y*160+x,3);}
+        for y in hill..88 {write(p,y*160+x,7);}
+    }
+    fill(p,88*160,8*160,0);
+    return 0;
+}
+
+// Four alternating rays and a warm core.
+fn flower(p:buf,x:i32,y:i32,size:i32,c:u32,light:u32)->u32 {
+    for j in -size..size+1 {
+        for i in -size..size+1 {
+            let a:u32=magnitude(i);
+            let b:u32=magnitude(j);
+            let d:u32=a+b;
+            if d>u32(size) && (a!=b || d>u32(size)+2) {continue;}
+            if a>1 && b>1 && a!=b {continue;}
+            let col:u32=d<2 ? 15 : (a==0 || b==0 || d<=3) ? c+2 : c;
+            dot(p,x+i,y+j,col);
+        }
+    }
+    if light>3 {
+        dot(p,x-size-2,y,c+1);
+        dot(p,x+size+2,y,c+1);
+        dot(p,x,y-size-2,15);
+    }
+    return 0;
+}
+
+fn stem(p:buf,j:u32,t:u32,h:i32,light:u32)->u32 {
+    let wind:i32=sin256(t*2+j*37);
+    let bend:i32=sin256(j*93)+wind/2;
+    let x:i32=i32(j)*20+10;
+    let c:u32=(0b1001_1010 & (1<<j))!=0 ? 9 : 12;
+    for k in 0..h {
+        x=i32(j)*20+10+((k*bend)>>12);
+        let y:i32=88-k;
+        dot(p,x,y,9);
+        dot(p,x-1,y,8);
+        if k%11==4 && k+8<h {
+            let dir:i32=(k&1)==0 ? -1 : 1;
+            for a in i32(1)..7 {
+                dot(p,x+dir*a,y-a,9);
+                dot(p,x+dir*a,y-a+1,8);
+                if a<5 {dot(p,x+dir*a,y-a-1,10);}
+            }
+        }
+    }
+    flower(p,x,88-h,3+i32(j%3)+i32(light/3),c,light);
+    return 0;
+}
+
+fn draw(p:buf,k:u32,t:u32,seed:u32,held:u32,music:u32)->u32 {
+    if t==0 || pressed(k,Reset) {
+        if seed==0 {seed=0x5d79_2b64;}
+        for j in 0..8 {
+            let height:u32=22+((seed>>(4*j))&15)*3;
+            write(p,State+j,height);
+            write(p,State+8+j,height);
+            write(p,State+16+j,0);
+        }
+        write(p,Season,0);
+        sky(p,false);
+    }
+    if pressed(k,Space) {
+        write(p,Season,read(p,Season)^1);
+        sky(p,read(p,Season)!=0);
+    }
+    if pressed(k,Click) {
+        let j:u32=u32(mouse_x(k))/20;
+        if j<8 {
+            write(p,State+j,u32(clamp(88-mouse_y(k),12,78)));
+            write(p,State+8+j,4);
+            write(p,State+16+j,7);
+        }
+    }
+    night(p,t);
+    for j in 0..8 {
+        let target:u32=read(p,State+j);
+        let h:u32=read(p,State+8+j);
+        if h<target {h=h+1;write(p,State+8+j,h);}
+        let light:u32=read(p,State+16+j);
+        if light>0 && t%3==0 {light=light-1;}
+        let voice:u32=level(music,7-j);
+        if voice>light {light=voice;}
+        if pressed(k,Note) && ((k>>26)&7)==j {light=7;}
+        write(p,State+16+j,light);
+        stem(p,j,t,i32(h),light);
+    }
+    for i in 0..112 {
+        let x:i32=i32((i*73)%160);
+        let h:i32=i32((i*29)%9)+2;
+        for a in 0..h {
+            dot(p,x+(a>>2),91-a,i%3==0 ? 0 : 7);
+        }
+    }
+    for i in 0..24 {
+        let x:u32=(i*87+t/4)%160;
+        let y:u32=86-(t/2+i*31)%52;
+        write(p,y*160+x,(i+t/4)%8==0 ? 15 : 10);
+    }
+    return 0;
+}
