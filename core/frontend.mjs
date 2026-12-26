@@ -35,7 +35,7 @@ function calculate(op, a, b, signed) {
 }
 
 function tokenize(source) {
-  return [...source.matchAll(/\/\/[^\n]*|\s+|"(?:[^"\\\n\r]|\\.)*"|'(?:[^'\\\n\r]|\\.)*'|0x[\da-fA-F]+|\d+|[A-Za-z_]\w*|==|!=|<=|>=|<<|>>|->|&&|\|\||\.\.|./gu)]
+  return [...source.matchAll(/\/\/[^\n]*|\s+|"(?:[^"\\\n\r]|\\.)*"|'(?:[^'\\\n\r]|\\.)*'|\d\w*|[A-Za-z_]\w*|==|!=|<=|>=|<<|>>|->|&&|\|\||\.\.|./gu)]
     .filter(([s]) => !/^\s|^\/\//.test(s))
 }
 
@@ -215,9 +215,12 @@ export function parse(input) {
     }
     if (take('true') || take('false')) return {op:'const', value:+(token==='true'), type:'bool'}
     if (/^\d/.test(token)) {
-      if (+token > 0xffffffff) error('integer out of range')
+      if (!/^(?:0b[01](?:_?[01])*|0x[\da-fA-F](?:_?[\da-fA-F])*|\d(?:_?\d)*)$/.test(token))
+        error('invalid integer literal')
+      const value=Number(token.replaceAll('_',''))
+      if (value > 0xffffffff) error('integer out of range')
       ++pos
-      return literal(+token)
+      return literal(value)
     }
     if ((token==='u32' || (token==='i32' && !functions.has(token))) && tokens[pos+1]?.[0]==='(') {
       pos+=2
@@ -303,7 +306,19 @@ export function parse(input) {
     return a
   }
   function expr(expected) {
-    const node = binary(0)
+    let node = binary(0)
+    if (take('?')) {
+      const test=asType(node,'bool')
+      let yes=expr()
+      need(':')
+      let no=expr()
+      if (yes.type==='bool') check(no.type,'bool')
+      else [yes,no]=pair(yes,no,'?:')
+      const type=yes.type
+      // A folded choice has a fixed type, even if the selected arm was a bare number.
+      node=defining ? {op:'const',value:test.value ? yes.value : no.value,type}
+                    : {op:'choice',test,yes,no,type}
+    }
     return expected ? asType(node,expected) : node
   }
   function conditional() {

@@ -22,13 +22,13 @@
     },
     "core/elf.mjs": {
       "role": "runtime",
-      "sha256": "5ae73e7ce4f8fd5e2d36bdc0df70452be3593ffcd69c7a8e95ccfb08041de8c9",
-      "size": 6475
+      "sha256": "782fa2eb13f13f432890b54bead204d5f5de2ef26c3f5047d5bf31a3da400755",
+      "size": 6729
     },
     "core/emit.mjs": {
       "role": "runtime",
-      "sha256": "5452945b817af11ae00d453068ef5da7f95466cf4c51abf344b5d9eab8cded29",
-      "size": 18618
+      "sha256": "fb1bce781fd97bc8d9911d3cd7a366c8b1066c17bcb2186a33adec0819157892",
+      "size": 19071
     },
     "core/filter.mjs": {
       "role": "runtime",
@@ -37,8 +37,8 @@
     },
     "core/frontend.mjs": {
       "role": "runtime",
-      "sha256": "4dd9723191c1585b3338ba3c10fdf4c88855de8869e1b8bce9f2520256b7cc8f",
-      "size": 16966
+      "sha256": "47bdd785aac316e5cdf0e42e5c6555c0a5fba9638f0c4bdcfd959c667fbd45e8",
+      "size": 17590
     },
     "core/live.mjs": {
       "role": "runtime",
@@ -67,8 +67,8 @@
     },
     "core/raster.mjs": {
       "role": "runtime",
-      "sha256": "e758047196481e4971f6e4fcc517127b487ead230d31e6ee06caab51709d2244",
-      "size": 2584
+      "sha256": "51ce2281f7516281c5aca261836c7cc56929c2331c2af3f9a3396ea346355915",
+      "size": 2650
     },
     "core/score.mjs": {
       "role": "runtime",
@@ -115,6 +115,11 @@
       "sha256": "a0d728b9263e0f9f5a21dd423de67f7049b4bc232764aa622f4a7a9b824d32f6",
       "size": 187
     },
+    "examples/lantern.nex": {
+      "role": "example",
+      "sha256": "86162971f38b529309c889cc6fbe5a8550a17365127001f6d5afb015dbf9f074",
+      "size": 404
+    },
     "examples/lens.nex": {
       "role": "example",
       "sha256": "2d3f146a7db8798c8a2b1a6ee428da4e93cb20b12c653dee126f557870976fa4",
@@ -157,8 +162,8 @@
     },
     "fixtures/conformance.json": {
       "role": "fixture",
-      "sha256": "bd2dcb6fa14c927c67dfbd3cc03f22fef2a5743afaf6dbae68ffbc00185830e3",
-      "size": 197
+      "sha256": "4a3e4d7ded50f4aea4a38f0d7fc2f952c4c3ec2b05188a89e09bda644b3639ef",
+      "size": 305
     },
     "fixtures/mixer.json": {
       "role": "fixture",
@@ -207,7 +212,7 @@
     },
     "package.json": {
       "role": "runtime",
-      "sha256": "3a87a3b57acd96c9734749dd0ccc29b7da59063f546977298ae798cc1673d08b",
+      "sha256": "df3bce53b1125be718abc93a5aa3f647da23f03d14cc0629b7af9d591a0e222b",
       "size": 339
     },
     "profiles/dsp.nex": {
@@ -247,5 +252,5 @@
     }
   },
   "schema": 1,
-  "version": "0.3.0-dev.0"
+  "version": "0.3.0-dev.1"
 }

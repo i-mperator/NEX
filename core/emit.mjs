@@ -81,6 +81,15 @@ export function emitC(functions) {
       line('uint32_t '+temp+' = '+i+' + '+n.bytes.length+'u;')
       return temp
     }
+    if (n.op==='choice') {
+      line(cType(n.type)+' '+temp+';')
+      line('if ('+expression(n.test)+') {')
+      line(temp+' = '+expression(n.yes)+';')
+      line('} else {')
+      line(temp+' = '+expression(n.no)+';')
+      line('}')
+      return temp
+    }
     if (n.op === '&&' || n.op === '||') {
       line('_Bool '+temp+' = '+expression(n.a)+';')
       line('if ('+(n.op==='||' ? '!' : '')+temp+') {')
@@ -236,6 +245,11 @@ function wasmBody(f,bufferSize,bindings) {
       case 'neg': out.push(65,0); emit(n.value); out.push(107); break
       case '!': emit(n.value); out.push(69); break
       case '~': emit(n.value); out.push(65,127,115); break
+      case 'choice':
+        emit(n.test); out.push(4,127) // if (result i32), select would evaluate both arms
+        emit(n.yes); out.push(5)
+        emit(n.no); out.push(11)
+        break
       case '&&': case '||':
         emit(n.a); out.push(4,127) // if (result i32)
         if (n.op === '&&') emit(n.b); else out.push(65,1)

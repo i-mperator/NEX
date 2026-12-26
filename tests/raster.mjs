@@ -31,6 +31,11 @@ const samples=[
    return u32((dx-dy)>>y) ^ u32(bound%-1);
    }`,
   file('examples/eclipse.nex','utf8'),
+  `${prefix}
+    let band:bool = x<160 ? y<96 : y>=96;
+    let dx:i32 = band ? -i32(x) : i32(y);
+    return band || x==y ? u32(dx>>2) & 0b11_1111 : x>y ? 0x7f : 0xb0;
+   }`,
   `fn odd(q:u32)->bool {return q%2!=0;}
    ${prefix}
    if !odd(x) && y>74 || x/32==5 {return ~y;}
@@ -58,6 +63,9 @@ test('raster profile refuses loops, memory, indirect blowup and wrong entry poin
   assert.throws(()=>rasterTree('fn pixel()->u32{return 0;}'),/pixel/)
   const chain=Array.from({length:10},(_,i)=>'fn n'+(i+1)+'()->u32{return n'+i+'()+n'+i+'();}').join('')
   assert.throws(()=>rasterTree('fn n0()->u32{return 0;}'+chain+source),/512/)
+  const choices=Array.from({length:9},(_,i)=>
+    'fn n'+(i+1)+'()->u32{return true ? n'+i+'() : n'+i+'();}').join('')
+  assert.throws(()=>rasterTree('fn n0()->u32{return 0;}'+choices+source),/512/)
 })
 
 test('raster profile inlines constants and still rejects counted loops',()=>{

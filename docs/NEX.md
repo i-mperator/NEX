@@ -48,6 +48,8 @@ The resolver loads at most eight distinct dependencies, each up to 8,192 bytes. 
 
 Conversions `u32(x)` and `i32(x)` preserve the bit pattern. Addition, subtraction and multiplication wrap modulo 2³². Shifts use the low five bits of the count. Signed right shifts extend the sign. Use values of the same integer type for ordinary arithmetic.
 
+Integers use decimal (`1_024`), hexadecimal (`0xff_00`) or binary (`0b1100_0011`) notation. A single underscore can separate adjacent digits. A sign is a unary operator. Bare positive integers fit in `u32` and can also match `i32` up to 2,147,483,647.
+
 The infix operators below are grouped from lowest to highest precedence. Operators in a group associate left to right.
 
 ```text
@@ -62,6 +64,10 @@ The infix operators below are grouped from lowest to highest precedence. Operato
 + -
 * / %
 ```
+
+The conditional expression `test ? yes : no` binds below `||` and associates to the right. The condition must have type `bool`. Both arms are checked. The result can be `bool` or a matching integer type. Two bare positive integers give `u32`, so use `i32(1)` for a signed result if both alternatives are positive. Buffers and record references cannot be selected this way.
+
+The condition runs once. Only the chosen arm runs, so `n > 0 ? read(p, n-1) : 0` skips the read when `n` is zero. In a constant declaration, both arms must be valid constant expressions. See [lantern.nex](../examples/lantern.nex) for a bit-mask example.
 
 `&&` and `||` short-circuit. `!` negates booleans. Use `~` for bitwise inversion. Division and remainder with `/` and `%` require a nonzero literal divisor. For runtime divisors use `div_or(a,b,fallback)` and `rem_or(a,b,fallback)`. All three arguments are evaluated once, including the fallback. Signed division truncates toward zero. The exceptional quotient of the minimum signed integer and −1 wraps to the minimum signed integer.
 
@@ -112,5 +118,7 @@ primary = ("!" | "~" | "-") atom | id | integer | byte | "true" | "false" | "(" 
        | "sizeof" "(" record_name ")" | "offsetof" "(" record_name "," id ")"
        | "put" "(" expr "," expr "," string ")"
        | id "(" [expr ("," expr)*] ")" | ("read" | "read16" | "read32") "(" expr "," expr ")"
-expr   = atom (binary_op atom)*
+expr   = atom (binary_op atom)* ["?" expr ":" expr]
+integer = digit (["_"] digit)* | "0x" hex (["_"] hex)* | "0b" bit (["_"] bit)*
+bit = "0" | "1"
 ```

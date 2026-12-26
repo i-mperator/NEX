@@ -100,6 +100,17 @@ export function emitRasterELF(fs) {
       if(n.op==='neg') {expr(n.value);byte(0xf7,0xd8);return}
       if(n.op==='!') {expr(n.value);byte(0x83,0xf0,1);return}
       if(n.op==='~') {expr(n.value);byte(0xf7,0xd0);return}
+      if(n.op==='choice') {
+        const no=Symbol(),done=Symbol()
+        expr(n.test);byte(0x85,0xc0)
+        rel(no,0x0f,0x84)
+        expr(n.yes)
+        rel(done,0xe9)
+        label(no)
+        expr(n.no)
+        label(done)
+        return
+      }
       expr(n.a)
       if(n.op==='&&' || n.op==='||') {
         const done=Symbol()

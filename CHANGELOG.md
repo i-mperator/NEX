@@ -6,6 +6,7 @@ Changes here describe work on the development branch. Version identifiers and re
 
 ### Added
 
+- Lazy conditional expressions, binary literals and digit separators across C11, WebAssembly and Linux raster programs. The SDK includes a bit-mask example shared with the guest compiler.
 - An independent host compiler build and a reproducible SDK archive with per-file roles and SHA-256 digests.
 - Six standard modules for math, graphics, numeric labels, input and notes.
 - Shared conformance examples for Wasm and NEXUS OS, and English documentation for the language and host profiles.

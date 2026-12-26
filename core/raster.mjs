@@ -17,6 +17,7 @@ export function rasterTree(source) {
       case 'div_or': case 'rem_or': return 1+sum(n.args)
       case 'call': return 1+costs[n.index]+sum(n.args)
       case 'discard': case 'cast': case 'neg': case '!': case '~': case 'return': case 'set': return 1+cost(n.value)
+      case 'choice': return 1+cost(n.test)+cost(n.yes)+cost(n.no)
       case 'if': return 1+cost(n.test)+sum(n.yes)+sum(n.no)
       case 'while': reject('Для генератора кадра нужны конечные выражения без while'); break
       case 'read16': case 'write16': case 'read32': case 'write32':

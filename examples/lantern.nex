@@ -1,0 +1,16 @@
+// Count lit windows in one byte. Return the brighter of two rows.
+const row:u32 = 0b1111_1111;
+
+fn lit(bits:u32)->u32 {
+    let count:u32 = 0;
+    for i in 0..8 {
+        count = count + ((bits & (1 << i)) != 0 ? 1 : 0);
+    }
+    return count;
+}
+
+fn run(windows:u32)->u32 {
+    let top:u32 = lit((windows >> 8) & row);
+    let bottom:u32 = lit(windows & row);
+    return top > bottom ? top : bottom;
+}
