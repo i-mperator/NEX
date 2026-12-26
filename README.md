@@ -6,6 +6,7 @@
 </p>
 
 <p align="center">
+  <a href="docs/playground.md"><strong>Playground</strong></a> &nbsp;·&nbsp;
   <a href="#run-your-first-program"><strong>Quick&nbsp;start</strong></a> &nbsp;·&nbsp;
   <a href="docs/NEX.md">Language</a> &nbsp;·&nbsp;
   <a href="docs/architecture.md">Compiler</a> &nbsp;·&nbsp;
@@ -19,6 +20,10 @@
   <br>
   <sub><a href="examples/eclipse.nex">Eclipse</a> draws a 320 × 192 landscape. <a href="examples/orbit.nex">Orbit</a> opens with G4 and G3. Select either preview to read its source.</sub>
 </p>
+
+## Try NEX in the browser
+
+Open [NEX Playground](docs/playground.md) to grow a flower in Star Garden, change a line of code and run it again. The standalone page includes the compiler and six standard modules. Build it with `make playground` or download the `nex-playground` artifact from [Verify NEX](https://github.com/i-mperator/NEX/actions/workflows/verify.yml).
 
 ## Run your first program
 

@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-SCRIPT_HASH' 'wasm-unsafe-eval'; style-src 'sha256-STYLE_HASH'; worker-src blob:; base-uri 'none'; form-action 'none'">
+  <title>NEX Playground</title>
+  <style>/*STYLE*/</style>
+</head>
+<body>
+  <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="book" viewBox="0 0 24 24"><path d="M12 6Q8 3 2 5v14q6-2 10 1 4-3 10-1V5q-6-2-10 1v14"/></symbol>
+    <symbol id="folder" viewBox="0 0 24 24"><path d="M2 19V5q0-1 1-1h6l3 3h8v3M2 19l3-9h17l-3 10H3z"/></symbol>
+    <symbol id="down" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></symbol>
+    <symbol id="runIcon" viewBox="0 0 24 24"><path d="M6 4v16l13-8z" fill="currentColor"/></symbol>
+    <symbol id="code" viewBox="0 0 24 24"><path d="m7 6-5 6 5 6m10-12 5 6-5 6M14 4l-4 16"/></symbol>
+    <symbol id="undo" viewBox="0 0 24 24"><path d="M3 4v6h6M3 10a9 9 0 1 1 2 8"/></symbol>
+    <symbol id="pauseIcon" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke-width="4"/></symbol>
+    <symbol id="stepIcon" viewBox="0 0 24 24"><path d="M5 5v14l11-7zM19 5v14"/></symbol>
+    <symbol id="photo" viewBox="0 0 24 24"><path d="M2 7h5l2-3h6l2 3h5v13H2z"/><circle cx="12" cy="13" r="4"/></symbol>
+    <symbol id="close" viewBox="0 0 24 24"><path d="M5 5l14 14m0-14L5 19"/></symbol>
+  </svg>
+
+  <header class="mast">
+    <h1>
+      <svg viewBox="0 0 42 36" class="mark" aria-hidden="true">
+        <path d="M2 30 12 6l13 24L35 6" fill="none" stroke="currentColor" stroke-width="5" stroke-linejoin="round"/>
+        <path d="m35 21 2 5 5 2-5 2-2 5-2-5-5-2 5-2z" fill="#72e0af"/>
+      </svg>
+      <strong>NEX</strong> <span>Playground</span>
+    </h1>
+    <nav aria-label="Tools">
+      <button id="lang" lang="ru">RU</button>
+      <button id="guide"><svg><use href="#book"/></svg><span data-i="guide"></span></button>
+      <button id="open"><svg><use href="#folder"/></svg><span data-i="open"></span></button>
+      <button id="export"><svg><use href="#down"/></svg><span data-i="export"></span></button>
+      <input type="file" id="file" accept=".nex,text/plain" hidden>
+    </nav>
+  </header>
+
+  <main>
+    <div class="toolbar">
+      <div class="sample">
+        <label for="sample" data-i="sample"></label>
+        <select id="sample"></select>
+      </div>
+      <div class="invoke">
+        <label id="inputLabel" for="input" data-i="input"></label>
+        <input id="input" maxlength="160" spellcheck="false" autocomplete="off" autocapitalize="off">
+        <button id="run" class="primary" aria-keyshortcuts="Control+Enter Meta+Enter">
+          <svg><use href="#runIcon"/></svg><span data-i="run"></span><kbd>Ctrl ↵</kbd>
+        </button>
+      </div>
+    </div>
+    <div class="workbench">
+      <section class="pane source" aria-labelledby="filename">
+        <div class="pane-title">
+          <h2><svg><use href="#code"/></svg><span id="filename"></span><i hidden id="dirty"></i></h2>
+          <button id="restore"><svg><use href="#undo"/></svg><span data-i="restore"></span></button>
+        </div>
+        <div class="editor">
+          <pre id="numbers" aria-hidden="true"></pre>
+          <div class="text-layer">
+            <pre id="highlight" aria-hidden="true"></pre>
+            <textarea id="source" data-label="source" translate="no" maxlength="8192" rows="17" wrap="off" spellcheck="false" autocorrect="off" autocapitalize="off" autocomplete="off"></textarea>
+          </div>
+        </div>
+        <footer class="position"><span id="cursor"></span><span id="size"></span></footer>
+      </section>
+
+      <section class="pane result" aria-labelledby="displayTitle">
+        <div class="pane-title">
+          <h2 id="displayTitle" data-i="preview"></h2>
+          <span id="mode"></span>
+        </div>
+        <div class="stage">
+          <canvas width="160" height="96" id="screen" data-label="screen" aria-describedby="hint" tabindex="0"></canvas>
+          <div id="number" hidden>
+            <div class="radial" aria-hidden="true"></div>
+            <code id="call"></code>
+            <output id="value"></output>
+            <code id="hex"></code>
+          </div>
+        </div>
+        <div class="transport">
+          <button id="pause" disabled><svg><use href="#pauseIcon"/></svg><span></span></button>
+          <button id="step" disabled><svg><use href="#stepIcon"/></svg><span data-i="step"></span></button>
+          <span id="frame"></span>
+          <button id="png" disabled><svg><use href="#photo"/></svg>PNG</button>
+        </div>
+        <div class="interaction">
+          <div id="controls" hidden>
+            <div class="subhead"><span data-i="touch"></span><span id="coord"></span></div>
+            <div id="voices" role="group" data-label="voices"></div>
+          </div>
+          <p id="hint"></p>
+        </div>
+        <footer class="signature" id="signature"></footer>
+      </section>
+    </div>
+    <div class="status">
+      <span class="light" aria-hidden="true"></span>
+      <span id="status" role="status" aria-atomic="true"></span>
+      <button id="jump" data-i="jump" hidden></button>
+      <span id="engine">NEX <span>VERSION</span></span>
+    </div>
+  </main>
+
+  <dialog id="help" aria-labelledby="helpTitle">
+    <div class="dialog-title">
+      <h2 id="helpTitle" data-i="guide"></h2>
+      <button data-close data-label="close"><svg><use href="#close"/></svg></button>
+    </div>
+    <h3 data-i="first"></h3>
+    <p data-i="how"></p>
+    <pre class="example">fn run(n:u32)-&gt;u32 {
+    return n &gt; 8 ? 0b1111_0000 : 7;
+}</pre>
+    <p data-i="limits"></p>
+    <h3 data-i="keyboard"></h3>
+    <p data-i="shortcuts"></p>
+    <h3 data-i="privacy"></h3>
+    <p data-i="local"></p>
+    <details><summary>Apache License 2.0</summary><pre class="license">LICENSE_TEXT</pre></details>
+  </dialog>
+  <dialog id="save" aria-labelledby="saveTitle">
+    <div class="dialog-title">
+      <h2 id="saveTitle" data-i="export"></h2>
+      <button data-close data-label="close"><svg><use href="#close"/></svg></button>
+    </div>
+    <button data-save="nex"><strong>NEX</strong><span data-i="draft"></span><code>.nex</code></button>
+    <button data-save="wasm"><strong>WebAssembly</strong><span data-i="module"></span><code>.wasm</code></button>
+    <button data-save="c"><strong>C11</strong><span data-i="generated"></span><code>.c</code></button>
+    <p id="exportHint"></p>
+  </dialog>
+  <dialog id="revert" aria-labelledby="revertTitle">
+    <h2 id="revertTitle" data-i="revert"></h2>
+    <p data-i="discard"></p>
+    <div class="choices">
+      <button data-close data-i="cancel" autofocus></button>
+      <button class="primary" id="confirmRestore" data-i="restore"></button>
+    </div>
+  </dialog>
+  <noscript>Enable JavaScript and WebAssembly to run the NEX compiler.</noscript>
+  <script>/*SCRIPT*/</script>
+</body>
+</html>

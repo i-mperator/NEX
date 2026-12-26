@@ -1,0 +1,465 @@
+// UI strings deliberately stay separate from the compiler's diagnostics.
+const strings={
+  guide:['Guide','Справка'], open:['Open','Открыть'], export:['Export','Экспорт'],
+  sample:['Program','Пример'], input:['Input','Ввод'], run:['Run','Запустить'], stop:['Stop','Стоп'],
+  source:['NEX source code','Исходный код NEX'], restore:['Restore','Вернуть'],
+  preview:['Preview','Результат'], screen:['Program display','Экран программы'],
+  pause:['Pause','Пауза'], resume:['Play','Пуск'], step:['Step','Шаг'], jump:['Go to error','К ошибке'],
+  touch:['Voice keys','Клавиши голосов'], voices:['Send a key from 1 to 8','Отправить клавишу от 1 до 8'],
+  draft:['Current source including unsaved edits','Текущий текст со всеми изменениями'],
+  module:['Compiled module for a compatible host','Модуль для совместимой среды'],
+  generated:['Source for a C11 toolchain','Исходный код на C11'],
+  close:['Close','Закрыть'], cancel:['Cancel','Отмена'], revert:['Restore the original text?','Вернуть исходный текст?'],
+  discard:['This will discard changes to the current program and its input.','Правки кода и параметры этой программы будут потеряны.'],
+  first:['Edit and run','Редактирование и запуск'],
+  how:['Run compiles the last function. For a number or a boolean, enter comma-separated arguments in Input. Try root with 1764, or paste the example below and try 12.',
+       'Запуск вызывает последнюю функцию. Для чисел и логических значений укажи аргументы через запятую. Попробуй root с 1764 или вставь пример ниже и введи 12.'],
+  limits:['For graphics, end with pixel(x,y), draw or update + paint. Input sets the unsigned seed for live scenes. You can import the six bundled @ modules. The root file may use up to 8,192 UTF-8 bytes.',
+          'Для графики заверши код функцией pixel(x,y), draw или парой update и paint. Для сцен ввод задаёт беззнаковое зерно. Доступны шесть модулей с @. Предел файла — 8192 байта UTF-8.'],
+  keyboard:['Keyboard','Клавиатура'],
+  shortcuts:['Ctrl/⌘ + Enter runs your draft. Focus a live screen for arrows, Space, Enter, R and keys 1–8. Step advances one frame. A paused scene also steps on input.',
+             'Ctrl/⌘ + Enter запускает код. На экране сцены действуют стрелки, пробел, Enter, R и 1–8. «Шаг» показывает следующий кадр. На паузе ввод тоже делает один шаг.'],
+  privacy:['Offline session','Автономный режим'],
+  local:['Drafts stay in this tab until it closes. Export your source before leaving. Execution uses a time-limited worker. This preview has no audio device, file system or peer process. Only run trusted programs on a native host.',
+         'Черновики живут в открытой вкладке. Сохрани код перед выходом. Время работы ограничено. В просмотре нет звука, файловой системы и второго процесса. Запускай на компьютере только проверенный код.'],
+  compile:['Compiling…','Компиляция…'], waiting:['Waiting for input','Ожидание ввода'],
+  stale:['Previous output','Прошлый запуск'], stopped:['Stopped. Run to restart.','Остановлено. Нажми «Запустить» для перезапуска.'],
+  edited:['Draft changed. Run to update the result.','Код или ввод изменён. Нажми «Запустить», чтобы обновить результат.'],
+  live:['Live','Сцена'], raster:['Raster','Графика'], scalar:['Value','Значение'],
+  idle:['Ready','Готово'], ok:['Compiled to WebAssembly','Собрано в WebAssembly'], done:['Program finished','Программа завершена'],
+  paused:['Paused','Пауза'], timeout:['Time limit reached. Check the loops, then run again.','Время вышло. Проверь циклы и запусти снова.'],
+  worker:['Could not start the worker. Use a current browser with WebAssembly enabled.','Не удалось запустить обработчик. Нужен современный браузер с WebAssembly.'],
+  frame:['Frame','Кадр'], line:['Ln','Стр'], col:['Col','Стб'], bytes:['bytes','байт'],
+  imported:['Opened as text. Review it before running.','Файл открыт как текст. Проверь код перед запуском.'],
+  fileError:['Open a UTF-8 .nex file of up to 8,192 bytes.','Открой файл .nex в UTF-8 объёмом до 8192 байт.'],
+  empty:['Write a function or pick an example.','Напиши функцию или выбери пример.'],
+  limit:['Source exceeds 8,192 UTF-8 bytes.','Исходник превышает 8192 байта UTF-8.'],
+  exportFirst:['Run this draft to enable compiled formats.','Для экспорта сборки сначала запусти этот код.'],
+  exportOk:['Generated code needs the matching host interface.','Для работы кода нужна совместимая среда.'],
+  garden:['Star Garden','Звёздный сад'], eclipse:['Eclipse','Затмение'], lens:['Light rings','Кольца света'],
+  root:['Square root','Квадратный корень'], fib:['Fibonacci','Фибоначчи'], lantern:['Lantern','Фонарь'],
+  gardenHint:['Click to plant · 1–8 to light flowers · Space to change the sky · R to reset',
+              'Щелчок — посадить · 1–8 — подсветить · Пробел — сменить небо · R — начать заново'],
+  liveHint:['Focus the screen for arrows, Space, Enter, R and 1–8. Input sets the seed.',
+            'Выбери экран для управления стрелками, пробелом, Enter, R и 1–8. Ввод задаёт зерно.'],
+  rasterHint:['Change the pixel function and run again. Save the result with PNG.',
+              'Измени функцию pixel и запусти снова. Кадр можно сохранить в PNG.'],
+  scalarHint:['Edit the input and run again. Separate multiple arguments with commas.',
+              'Измени ввод и запусти снова. Несколько аргументов разделяй запятыми.']
+}
+
+const $=id=>document.getElementById(id)
+const source=$('source'),input=$('input'),sample=$('sample'),screenCanvas=$('screen')
+const encoder=new TextEncoder()
+let ru=navigator.language.startsWith('ru')
+const tr=key=>strings[key][Number(ru)]
+const drafts=new Map()
+const defaults={garden:'0',root:'1764',lantern:'0b1111_0001',fib:'31'}
+let active='',draft
+function addDraft(id,name,text,arg='') {
+  drafts.set(id,{name,original:text,source:text,initial:arg,input:arg,top:0,left:0,start:0,end:0})
+  sample.add(new Option(strings[id] ? tr(id) : name,id))
+}
+for (const [id,text] of Object.entries(samples)) addDraft(id,id+'.nex',text,defaults[id])
+let statusKey='idle',statusKind='ok',rawMessage='',locationHint=null
+function status(key,kind='ok',message='') {
+  statusKey=key
+  statusKind=kind
+  rawMessage=message
+  $('status').parentElement.dataset.state=kind
+  $('status').textContent=message || tr(key)
+  locationHint=message.match(/^(\d+):(\d+):/)
+  $('jump').hidden=!locationHint
+}
+
+function moveEditor() {
+  $('numbers').scrollTop=source.scrollTop
+  $('highlight').style.transform='translate('+-source.scrollLeft+'px,'+-source.scrollTop+'px)'
+}
+function position() {
+  const before=source.value.slice(0,source.selectionStart).split('\n')
+  $('cursor').textContent=tr('line')+' '+before.length+'    '+tr('col')+' '+([...before.at(-1)].length+1)
+}
+function highlight() {
+  const text=source.value
+  const lines=1+(text.match(/\n/g)?.length || 0)
+  $('numbers').textContent=Array.from({length:lines},(_,i)=>i+1).join('\n')
+  const tokens=/\/\/[^\n]*|"(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*'|\d\w*|[A-Za-z_]\w*/g
+  const layer=document.createDocumentFragment()
+  let at=0
+  for (const match of text.matchAll(tokens)) {
+    const [word]=match
+    const end=match.index+word.length
+    const type=word.startsWith('//') ? 'comment' : /^['"]/.test(word) ? 'str'
+      : /^\d/.test(word) ? 'num' : /^(fn|let|const|struct|use|return|if|else|while|for|in|continue|break|true|false)$/.test(word) ? 'kw'
+      : /^(buf|bool|[ui](8|16|32))$/.test(word) ? 'type' : text[end]==='(' ? 'func' : ''
+    if (!type) continue
+    layer.append(text.slice(at,match.index))
+    const span=document.createElement('span')
+    span.className=type
+    span.textContent=word
+    layer.append(span)
+    at=end
+  }
+  layer.append(text.slice(at)+'\n')
+  $('highlight').replaceChildren(layer)
+  const n=encoder.encode(text).length
+  $('size').textContent=n+' / 8192 '+tr('bytes')
+  $('dirty').hidden=draft.source===draft.original && draft.input===draft.initial
+  $('restore').disabled=$('dirty').hidden
+  moveEditor()
+  position()
+}
+source.addEventListener('scroll',moveEditor)
+document.addEventListener('selectionchange',position)
+$('jump').onclick=()=>{
+  if (!locationHint) return
+  const lines=source.value.split('\n')
+  const i=Math.min(+locationHint[1]-1,lines.length-1)
+  const start=lines.slice(0,i).reduce((p,line)=>p+line.length+1,0)
+  const at=start+[...lines[i]].slice(0,+locationHint[2]-1).join('').length
+  source.focus()
+  source.setSelectionRange(at,at+1)
+  source.scrollTop=(i-3)*parseFloat(getComputedStyle(source).lineHeight)
+  source.scrollLeft=Math.max(0,(at-start-6)*parseFloat(getComputedStyle(source).fontSize)*.6)
+  moveEditor()
+}
+
+let worker=null,timer,deadline,busy=false,building=false
+let built=null,shown=null,paused=false,waiting=false,events=0,held=0,hasInput=false
+const reduced=matchMedia('(prefers-reduced-motion: reduce)')
+const blobURL=URL.createObjectURL(new Blob([workerSource],{type:'text/javascript'}))
+const context=screenCanvas.getContext('2d',{alpha:false})
+let imageData
+const canPlay=()=>Boolean(worker && built?.mode==='live')
+function controls() {
+  const live=canPlay()
+  $('pause').disabled=$('step').disabled=!live
+  $('pause').querySelector('span').textContent=tr(paused?'resume':'pause')
+  $('pause').querySelector('use').setAttribute('href',paused?'#runIcon':'#pauseIcon')
+  $('run').querySelector('span').textContent=tr(building?'stop':'run')
+  $('controls').hidden=shown?.mode!=='live'
+  for (const button of $('voices').children) button.disabled=!live
+  $('png').disabled=!(built && shown?.picture)
+  $('mode').toggleAttribute('data-stale',Boolean(shown && !built))
+  $('mode').textContent=!shown ? '' : !built ? tr('stale') : tr(shown.mode)+
+    (shown.width ? '  ·  '+shown.width+' × '+shown.height : '')
+  $('hint').textContent=shown ? tr(shown.mode==='live' && active==='garden' ? 'gardenHint' : shown.mode+'Hint') : ''
+  $('signature').textContent=shown?.signature ?? ''
+  screenCanvas.toggleAttribute('data-live',live)
+  screenCanvas.tabIndex=live ? 0 : -1
+  frameLabel()
+}
+function frameLabel() {
+  $('frame').textContent=shown?.mode==='live' ? tr('frame')+' '+shown.frame : ''
+}
+function paint(pixels,inks) {
+  if (screenCanvas.width!==shown.width || screenCanvas.height!==shown.height) {
+    screenCanvas.width=shown.width
+    screenCanvas.height=shown.height
+    imageData=null
+  }
+  imageData??=context.createImageData(shown.width,shown.height)
+  const data=imageData.data
+  for (let i=0;i<pixels.length;i++) {
+    const n=pixels[i],off=i*4
+    if (inks && n<16) {
+      const color=inks[n]
+      data[off]=color>>>16
+      data[off+1]=(color>>>8)&255
+      data[off+2]=color&255
+    } else {
+      const color=palette[n]
+      data[off]=color[0]
+      data[off+1]=color[1]
+      data[off+2]=color[2]
+    }
+    data[off+3]=255
+  }
+  context.putImageData(imageData,0,0)
+  shown.picture=true
+}
+
+function dispose() {
+  clearTimeout(timer)
+  clearTimeout(deadline)
+  worker?.terminate()
+  worker=null
+  building=busy=hasInput=waiting=false
+  held=events=0
+}
+function fail(key,message='') {
+  dispose()
+  built=null
+  controls()
+  status(key,'error',message)
+}
+function request(payload) {
+  busy=true
+  deadline=setTimeout(()=>fail('timeout'),building ? 2500 : 1200)
+  worker.postMessage(payload)
+}
+function next() {
+  clearTimeout(timer)
+  if (busy || !canPlay() || document.hidden) return
+  request({type:'frame',events,held})
+  hasInput=false
+  events=0
+}
+function schedule() {
+  clearTimeout(timer)
+  if (busy || !canPlay() || document.hidden) return
+  if (hasInput || (!paused && !waiting)) timer=setTimeout(next,hasInput ? 0 : 48)
+}
+function reportLive() {
+  status(paused?'paused':waiting?'waiting':'ok')
+}
+function receive(data) {
+  clearTimeout(deadline)
+  busy=building=false
+  if (data.error) return fail('worker',data.error)
+  if (data.mode) {
+    built={bytes:data.bytes,c:data.c,mode:data.mode}
+    shown={mode:data.mode,width:data.width,height:data.height,frame:0,signature:data.signature,picture:false}
+    screenCanvas.hidden=data.mode==='scalar'
+    $('number').hidden=!screenCanvas.hidden
+    if (data.mode==='scalar') {
+      $('call').textContent=data.signature.split('(')[0]+'('+input.value.trim()+')'
+      $('value').textContent=String(data.value)
+      $('hex').textContent=typeof data.value==='boolean' ? 'bool' :
+        '0x'+(data.value>>>0).toString(16).padStart(8,'0').toUpperCase()
+    }
+    if (!data.pixels && !screenCanvas.hidden) context.clearRect(0,0,screenCanvas.width,screenCanvas.height)
+  }
+  if (data.pixels) paint(data.pixels,data.inks)
+  if (data.frame!=null) shown.frame=data.frame
+  const changed=waiting!==Boolean(data.waiting)
+  waiting=Boolean(data.waiting)
+  if (data.done || shown.mode!=='live') {
+    dispose()
+    status(data.done?'done':'ok')
+    controls()
+    return
+  }
+  if (data.mode || changed) {
+    controls()
+    reportLive()
+  } else frameLabel()
+  schedule()
+}
+function runProgram() {
+  dispose()
+  built=null
+  paused=reduced.matches
+  if (!draft.source.trim()) return fail('empty')
+  if (encoder.encode(draft.source).length>8192) return fail('limit')
+  building=true
+  controls()
+  status('compile','busy')
+  try {
+    const instance=worker=new Worker(blobURL)
+    instance.onmessage=e=>{ if (instance===worker) receive(e.data) }
+    instance.onerror=e=>{
+      e.preventDefault()
+      if (instance===worker) fail('worker')
+    }
+    request({type:'run',source:draft.source,input:draft.input,library})
+  } catch { fail('worker') }
+}
+$('run').onclick=()=>{
+  if (!building) return runProgram()
+  dispose()
+  controls()
+  status('stopped','draft')
+}
+$('pause').onclick=()=>{
+  paused=!paused
+  reportLive()
+  controls()
+  schedule()
+}
+$('step').onclick=()=>{
+  paused=true
+  hasInput=true
+  controls()
+  reportLive()
+  schedule()
+}
+document.addEventListener('visibilitychange',()=>{
+  if (document.hidden) {
+    clearTimeout(timer)
+    events=held=0
+    hasInput=false
+  } else schedule()
+})
+reduced.addEventListener('change',()=>{
+  if (reduced.matches && canPlay() && !paused) $('pause').click()
+})
+
+function send(bits) {
+  if (!canPlay()) return
+  events|=bits
+  hasInput=true
+  schedule()
+}
+function voice(i) {
+  const button=$('voices').children[i]
+  button.classList.add('lit')
+  setTimeout(()=>button.classList.remove('lit'),180)
+  send(keys.note|(i<<keys.noteShift))
+}
+for (let i=0;i<8;i++) {
+  const button=document.createElement('button')
+  button.textContent=String(i+1)
+  button.onclick=()=>voice(i)
+  $('voices').append(button)
+}
+const commands={ArrowLeft:keys.left,ArrowRight:keys.right,ArrowUp:keys.up,ArrowDown:keys.down,
+  ' ':keys.action,Enter:keys.enter,r:keys.reset,R:keys.reset}
+screenCanvas.onkeydown=e=>{
+  if (!canPlay() || e.ctrlKey || e.metaKey || e.altKey) return
+  if (/^[1-8]$/.test(e.key)) { e.preventDefault(); if (!e.repeat) voice(+e.key-1); return }
+  const bit=commands[e.key]
+  if (!bit) return
+  e.preventDefault()
+  if (e.repeat) return
+  held|=bit&15
+  send(bit)
+}
+screenCanvas.onkeyup=e=>{
+  const bit=commands[e.key]&15
+  if (held&bit) { held&=~bit; send(0) }
+}
+screenCanvas.onblur=()=>{ if (held) { held=0;send(0) } }
+function point(e) {
+  if (!canPlay() || !e.isPrimary) return
+  const rect=screenCanvas.getBoundingClientRect()
+  const x=Math.min(159,Math.max(0,Math.floor((e.clientX-rect.left)*160/rect.width)))
+  const y=Math.min(95,Math.max(0,Math.floor((e.clientY-rect.top)*96/rect.height)))
+  $('coord').textContent=x+', '+y
+  const press=e.type==='pointerdown'
+  if (press) {
+    if (e.button!==0) return
+    screenCanvas.focus({preventScroll:true})
+    screenCanvas.setPointerCapture(e.pointerId)
+  } else if (!screenCanvas.hasPointerCapture(e.pointerId)) return
+  if (!press && events&keys.mouse && !(events&keys.drag)) return
+  events&=~(keys.mouse|keys.drag|0xffff00)
+  send(keys.mouse|(x<<8)|(y<<16)|(press?0:keys.drag))
+}
+screenCanvas.onpointerdown=screenCanvas.onpointermove=point
+screenCanvas.onpointerleave=()=>{ $('coord').textContent='' }
+
+function editDraft() {
+  draft.source=source.value
+  draft.input=input.value
+  dispose()
+  built=null
+  status('edited','draft')
+  controls()
+  highlight()
+}
+source.oninput=input.oninput=editDraft
+function selectDraft(id,reset=false) {
+  if (draft) Object.assign(draft,{top:source.scrollTop,left:source.scrollLeft,
+    start:source.selectionStart,end:source.selectionEnd})
+  dispose()
+  shown=built=null
+  paused=false
+  draft=drafts.get(id)
+  active=sample.value=id
+  if (reset) Object.assign(draft,{source:draft.original,input:draft.initial,top:0,left:0,start:0,end:0})
+  $('filename').textContent=draft.name
+  source.value=draft.source
+  input.value=draft.input
+  source.setSelectionRange(draft.start,draft.end)
+  source.scrollTop=draft.top
+  source.scrollLeft=draft.left
+  highlight()
+  $('number').hidden=true
+  screenCanvas.hidden=false
+  context.clearRect(0,0,screenCanvas.width,screenCanvas.height)
+  controls()
+  if (!Object.hasOwn(samples,id)) status('imported','draft')
+  else if (draft.source!==draft.original) status('edited','draft')
+  else runProgram()
+}
+sample.onchange=()=>selectDraft(sample.value)
+$('open').onclick=()=>$('file').click()
+let importCount=0
+$('file').onchange=async()=>{
+  const file=$('file').files[0]
+  $('file').value=''
+  if (!file) return
+  try {
+    if (file.size>8192 || !/\.nex$/i.test(file.name)) throw Error()
+    const sourceText=new TextDecoder('utf-8',{fatal:true}).decode(await file.arrayBuffer())
+    if (sourceText.includes('\0')) throw Error()
+    const id='import-'+(++importCount)
+    const name=file.name.replace(/[\u0000-\u001f\u202a-\u202e\u2066-\u2069]/g,'').slice(0,120)
+    addDraft(id,name,sourceText.replace(/\r\n?/g,'\n'))
+    selectDraft(id)
+  } catch { status('fileError','error') }
+}
+
+function download(blob,name) {
+  const link=document.createElement('a')
+  link.download=name
+  link.href=URL.createObjectURL(blob)
+  link.click()
+  setTimeout(()=>URL.revokeObjectURL(link.href),30000)
+}
+function stem() {
+  return draft.name.replace(/\.nex$/i,'').replace(/[^\p{L}\d._-]/gu,'_').slice(0,80) || 'program'
+}
+$('export').onclick=()=>{
+  for (const button of document.querySelectorAll('[data-save]'))
+    button.disabled=button.dataset.save!=='nex' && !built
+  $('exportHint').textContent=tr(built?'exportOk':'exportFirst')
+  $('save').showModal()
+}
+for (const button of document.querySelectorAll('[data-save]')) button.onclick=()=>{
+  const ext=button.dataset.save
+  if (ext!=='nex' && !built) return
+  const body=ext==='nex' ? draft.source : ext==='wasm' ? built.bytes : built.c
+  const type=ext==='wasm' ? 'application/wasm' : 'text/plain;charset=utf-8'
+  download(new Blob([body],{type}),stem()+'.'+ext)
+  $('save').close()
+}
+$('png').onclick=()=>{
+  const name=stem()+(shown.frame ? '-'+shown.frame : '')+'.png'
+  screenCanvas.toBlob(blob=>{ if (blob) download(blob,name) },'image/png')
+}
+$('restore').onclick=()=>$('revert').showModal()
+$('confirmRestore').onclick=()=>{
+  $('revert').close()
+  selectDraft(active,true)
+}
+$('guide').onclick=()=>$('help').showModal()
+for (const button of document.querySelectorAll('[data-close]'))
+  button.onclick=()=>button.closest('dialog').close()
+function localize() {
+  document.documentElement.lang=ru?'ru':'en'
+  $('lang').lang=ru?'en':'ru'
+  $('lang').textContent=ru?'EN':'RU'
+  $('lang').setAttribute('aria-label',ru?'English':'Русский')
+  for (const node of document.querySelectorAll('[data-i]')) node.textContent=tr(node.dataset.i)
+  for (const node of document.querySelectorAll('[data-label]')) node.setAttribute('aria-label',tr(node.dataset.label))
+  for (const option of sample.options) if (Object.hasOwn(samples,option.value)) option.textContent=tr(option.value)
+  status(statusKey,statusKind,rawMessage)
+  controls()
+  if (draft) highlight()
+}
+$('lang').onclick=()=>{ ru=!ru;localize() }
+document.addEventListener('keydown',e=>{
+  if (document.querySelector('dialog[open]')) return
+  if ((e.ctrlKey || e.metaKey) && e.key==='Enter') {
+    e.preventDefault()
+    if (!e.repeat) $('run').click()
+  } else if (e.key==='Enter' && e.target===input) {
+    e.preventDefault()
+    if (!e.repeat) runProgram()
+  }
+})
+localize()
+selectDraft('garden')

@@ -14,6 +14,8 @@ make -j1 test-sdk
 
 The full `make -j1 test` target covers both host and distribution checks. A stale SDK manifest is a failure. Refresh it only after inspecting which distributed bytes changed. Use `make clean` to remove the standard sample outputs. Other per-test files stay under the ignored `build/` directory.
 
+For the offline editor, see [Playground verification](playground.md#verify-the-ui). The browser test is separate from the Node-only checks.
+
 ## Where a change belongs
 
 | Change | Implementation | Evidence to add |

@@ -40,3 +40,27 @@ jobs:
         run: make -j1 all
       - name: Run compiler, documentation and isolated SDK tests
         run: make -j1 test
+      - name: Test the offline playground in Chromium
+        if: matrix.node == 24
+        run: |
+          python3 -m pip install playwright==1.65.2
+          python3 -m playwright install --with-deps chromium
+          curl --fail --silent --show-error --retry 2 -o build/axe.js https://cdn.jsdelivr.net/npm/axe-core@4.13.0/axe.min.js
+          echo 'c24f097bd2f451d4f933e8bc7d8d539f8672a2ebcb5cc9f9f3eec8ca9470a0c1  build/axe.js' | sha256sum -c
+          make -j1 test-playground
+      - name: Save browser audit screenshots
+        if: always() && matrix.node == 24 && github.event_name == 'push'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: playground-screenshots
+          path: build/ui/*.png
+          retention-days: 7
+          if-no-files-found: ignore
+      - name: Save the tested offline playground
+        if: success() && matrix.node == 24 && github.event_name == 'push'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: nex-playground
+          path: build/nex-playground.html
+          retention-days: 30
+          if-no-files-found: error

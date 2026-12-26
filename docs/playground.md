@@ -1,0 +1,47 @@
+# NEX Playground
+
+Edit a NEX file and run it without an OS image or a local server. The English and Russian interfaces use the same host compiler as [nexc](../nexc).
+
+## Open the page
+
+Choose a successful push on [Verify NEX](https://github.com/i-mperator/NEX/actions/workflows/verify.yml). Download the **nex-playground** artifact while it is available, extract the ZIP, then open `nex-playground.html`. GitHub may require sign-in for artifact downloads.
+
+You can also build the page from this repository with Node.js 22 or 24 and Make.
+
+```sh
+make playground
+```
+
+Open `build/nex-playground.html` in a current browser with JavaScript, Web Workers and WebAssembly enabled. All compiler sources, examples and standard modules are embedded. The file works offline. CI exercises Chromium.
+
+## Try three programs
+
+| Program | Try this | Expected result |
+|---|---|---|
+| [Star Garden](../examples/garden.nex) | Tap the screen, press 1 through 8 or focus the screen and press Space. | One of eight flowers grows, lights up or changes color with the sky. |
+| [Eclipse](../examples/eclipse.nex) | Change the pixel function and choose Run, then PNG. | The downloaded image is the unscaled 320 × 192 raster. |
+| [Square root](../examples/root.nex) | Set Input to `1764` and press Enter. | The result is `42`. Try `1763` for `41`. |
+
+**Run** or **Ctrl/⌘ + Enter** compiles the active draft. Input holds a seed for live programs or comma-separated arguments for a scalar call. Zero-argument functions take an empty input. Raster programs ignore this field. Select a different example and come back to continue a draft. Restoring the original text requires confirmation.
+
+The final function determines the profile. See [runtime profiles](profiles.md) for the signatures of `draw`, `update` and `paint`, and `pixel`. Other entry points must accept and return only `u32`, `i32` or `bool`. Focus a live screen for arrows, Space, Enter, R and keys 1 through 8. Pause stops the clock. Step and explicit input advance a paused program. With reduced motion enabled, live scenes start paused.
+
+## Files and execution
+
+- Open reads a UTF-8 `.nex` file as text. It never starts an imported draft automatically. The limit is 8,192 bytes. Only bundled `@` imports are available.
+- Export saves the current source. WebAssembly and C11 exports require a successful run of that exact draft. The generated code may need profile-specific host functions. Inspect native code and run it only in a trusted environment.
+- Drafts live in the current tab. Closing it or reloading the page loses unsaved work. The PNG button captures the last frame at its native resolution.
+- Execution takes place in a worker. The UI can cancel a build, and a time limit stops a non-returning call. A timeout can also mean the browser or device was slow. A failed build leaves the previous result marked as stale. Use **Go to error** for diagnostics with a line and column.
+- The player has no audio device, user file access or channel partner. The voice buttons send number-key events. In NEXUS OS the music player also supplies real voice levels. The browser does not emulate guest scheduling, storage or the native compiler's size limit.
+
+## Verify the UI
+
+Run `make test-host` for the compiler and byte comparisons. The browser suite requires Python and Playwright with its Chromium binary. Run it from a trusted checkout in a virtual environment.
+
+```sh
+python3 -m pip install playwright==1.65.2
+python3 -m playwright install chromium
+make test-playground
+```
+
+The suite uses a temporary download directory and writes screenshots under `build/ui/`. CI additionally verifies and loads axe-core. See [the workflow](../.github/workflows/verify.yml) for the exact download and integrity check.

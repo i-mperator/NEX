@@ -6,6 +6,7 @@ Changes here describe work on the development branch. Version identifiers and re
 
 ### Added
 
+- A [standalone browser playground](docs/playground.md) with a worker time limit, live and raster previews, scalar calls and source, WebAssembly, C11 and PNG exports.
 - [Star Garden](examples/garden.nex), an interactive scene where eight flowers respond to the eight voices in the NEXUS player.
 - Lazy conditional expressions, binary literals and digit separators across C11, WebAssembly and Linux raster programs. The SDK includes a bit-mask example shared with the guest compiler.
 - An independent host compiler build and a reproducible SDK archive with per-file roles and SHA-256 digests.
