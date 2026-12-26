@@ -157,6 +157,7 @@ def mobile(browser):
     expect(page.locator('#run')).to_contain_text('Запустить')
     capture(page, 'mobile')
     check_page(page)
+    assert page.locator('.status').bounding_box()['y'] < page.locator('.source').bounding_box()['y']
     screen = page.locator('#screen')
     screen.tap(position={'x': 145, 'y': 54})
     expect(page.locator('#frame')).to_have_text('Кадр 2')
@@ -165,6 +166,9 @@ def mobile(browser):
     page.locator('#guide').tap()
     expect(page.locator('#help')).to_be_visible()
     page.locator('#help [data-close]').tap()
+    page.locator('#source').fill('fn run(n:u32)->u32{return n+11;}')
+    page.locator('#mobileRun').tap()
+    expect(page.locator('#value')).to_have_text('11')
     page.locator('#lang').tap()
     expect(page.locator('#run')).to_contain_text('Run')
     page.set_viewport_size({'width': 320, 'height': 720})

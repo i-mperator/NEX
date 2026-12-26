@@ -57,7 +57,10 @@
       <section class="pane source" aria-labelledby="filename">
         <div class="pane-title">
           <h2><svg><use href="#code"/></svg><span id="filename"></span><i hidden id="dirty"></i></h2>
-          <button id="restore"><svg><use href="#undo"/></svg><span data-i="restore"></span></button>
+          <div class="source-actions">
+            <button id="restore"><svg><use href="#undo"/></svg><span data-i="restore"></span></button>
+            <button id="mobileRun" class="primary" data-label="run"><svg><use href="#runIcon"/></svg></button>
+          </div>
         </div>
         <div class="editor">
           <pre id="numbers" aria-hidden="true"></pre>

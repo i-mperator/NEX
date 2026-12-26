@@ -101,6 +101,9 @@ kbd { font: 12px var(--mono); border: 1px solid #6c381f66; border-radius: 4px; p
 #filename, #mode, .signature { white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
 #filename { font: 14px var(--mono); color: var(--ink) }
 #dirty,.light { background: var(--amber); border-radius: 100%; width: 7px; height: 7px; flex: none }
+.source-actions { display: flex; gap: 5px }
+#mobileRun { display: none; padding: 0; width: 42px }
+#mobileRun svg { color: inherit }
 #restore { flex-shrink: 0; font-size: 13px; padding: 0 8px; gap: 6px }
 #restore svg { width: 15px; color: inherit }
 .editor {
@@ -210,9 +213,12 @@ dialog p,details,.example,.choices { margin-top: 12px }
 }
 @media (max-width: 850px) {
   body { max-width: 740px }
-  .workbench { grid-template-columns: minmax(0,1fr); min-height: auto }
-  .result { grid-row: 1 }
-  .source { height: min(75svh,650px); min-height: 460px }
+  main { display: flex; flex-direction: column }
+  .workbench { display: contents }
+  .result { order: 1 }
+  .status { order: 2 }
+  .source { order: 3; height: min(75svh,650px); min-height: 460px }
+  #mobileRun { display: inline-flex }
   .mast { min-height: 66px }
   .mast h1 { font-size: 18px; gap: 8px }
   .mast strong { font-size: 20px }
@@ -222,7 +228,7 @@ dialog p,details,.example,.choices { margin-top: 12px }
   .invoke { justify-content: flex-end }
   select,#input { width: auto; flex: 1 }
   #input { max-width: 160px }
-  .status { position: sticky; bottom: 0; background: var(--bg); padding-block: 8px; z-index: 1 }
+  .status { padding-block: 8px }
   #engine { display: none }
 }
 @media (max-width: 650px) {
@@ -237,7 +243,7 @@ dialog p,details,.example,.choices { margin-top: 12px }
   #input { max-width: none; width: 70px }
   #run { padding-inline: 12px }
   .toolbar { padding-block: 12px }
-  .pane-title { min-height: 44px; padding: 0 12px }
+  .pane-title { min-height: 48px; padding: 0 12px }
   .transport { padding: 4px; gap: 0 }
   .transport button { font-size: 13px; padding: 0 7px; gap: 4px }
   .transport button svg { width: 16px }

@@ -137,7 +137,9 @@ function controls() {
   $('pause').disabled=$('step').disabled=!live
   $('pause').querySelector('span').textContent=tr(paused?'resume':'pause')
   $('pause').querySelector('use').setAttribute('href',paused?'#runIcon':'#pauseIcon')
-  $('run').querySelector('span').textContent=tr(building?'stop':'run')
+  const runLabel=tr(building?'stop':'run')
+  $('run').querySelector('span').textContent=runLabel
+  $('mobileRun').setAttribute('aria-label',runLabel)
   $('controls').hidden=shown?.mode!=='live'
   for (const button of $('voices').children) button.disabled=!live
   $('png').disabled=!(built && shown?.picture)
@@ -272,6 +274,10 @@ $('run').onclick=()=>{
   controls()
   status('stopped','draft')
 }
+$('mobileRun').onclick=()=>{
+  $('run').click()
+  document.querySelector('.result').scrollIntoView({block:'start'})
+}
 $('pause').onclick=()=>{
   paused=!paused
   reportLive()
@@ -360,6 +366,14 @@ function editDraft() {
   highlight()
 }
 source.oninput=input.oninput=editDraft
+source.onpaste=e=>{
+  const pasted=e.clipboardData?.getData('text/plain')
+  if (pasted && source.value.length+pasted.replace(/\r\n?/g,'\n').length-
+      (source.selectionEnd-source.selectionStart)>source.maxLength) {
+    e.preventDefault()
+    status('limit','error')
+  }
+}
 function selectDraft(id,reset=false) {
   if (draft) Object.assign(draft,{top:source.scrollTop,left:source.scrollLeft,
     start:source.selectionStart,end:source.selectionEnd})
