@@ -100,6 +100,13 @@ export function musicPanel({get,tr,mixer,table,patterns,failed}) {
   return {
     close,
     get lights() {return sound?.lights || 0},
+    remember({bpm,pattern}) {
+      // Keep just one session copy. An edit or failed compile cannot
+      // mutate the tempo or note table playing in a scene.
+      if (library.length===songs.length) tracks.add(new Option(tr('mine'),'mine'))
+      library[songs.length]={id:'mine',bpm,pattern:pattern.slice()}
+      tracks.value='mine'
+    },
     open(mode,name,score) {
       close()
       custom=mode==='score'

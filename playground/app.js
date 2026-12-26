@@ -5,7 +5,10 @@ const strings={
   music:['Music','Музыка'], track:['Track','Мелодия'], volume:['Volume','Громкость'], bar:['Bar','Такт'],
   score:['Score','Партитура'], bars:['Go to bar','Перейти к такту'], roll:['Eight voices over sixteen steps','Восемь голосов на шестнадцати шагах'],
   orbit:['Orbit','Орбита'], polar:['North','Север'], rain:['Rain','Ливень'],
-  scoreHint:['Choose a bar to see its 16 steps. Set the tempo in Input (60–180 BPM), then run again.',
+  useScore:['Use in scenes','Для сцен'], mine:['My score','Моя музыка'], toGarden:['Open Star Garden','Открыть сад'],
+  copied:['Saved as “My score” for this tab. Choose a scene and press Music.',
+          'В этой вкладке доступна «Моя музыка». Открой сцену и нажми «Музыка».'],
+  scoreHint:['Choose a bar to see its 16 steps. Set BPM to 60–180, then run again.',
              'Выбери такт, чтобы увидеть его 16 шагов. Для смены темпа введи 60–180 и запусти снова.'],
   soundHelp:['Music starts only on request. In a live scene, choose one of the three tracks to send its voice levels to your program. In a score, pick a bar to seek. Editing, switching drafts and running again stop playback.',
              'Нажми «Музыка», чтобы включить звук. В сцене выбери мелодию, и программа получит уровни восьми голосов. В партитуре можно перейти к такту. При правке, смене примера и новом запуске музыка останавливается.'],
@@ -153,6 +156,8 @@ function controls() {
   $('mobileRun').setAttribute('aria-label',runLabel)
   $('controls').hidden=shown?.mode!=='live'
   $('transport').hidden=shown?.mode==='score' || shown?.mode==='scalar'
+  $('scoreActions').hidden=!built?.track
+  if (!built?.track) $('toGarden').hidden=true
   $('inputLabel').textContent=shown?.mode==='score' ? 'BPM' : tr('input')
   for (const button of $('voices').children) button.disabled=!live
   $('png').disabled=!(built && shown?.picture)
@@ -465,6 +470,16 @@ for (const button of document.querySelectorAll('[data-save]')) button.onclick=()
 $('png').onclick=()=>{
   const name=stem()+(shown.frame ? '-'+shown.frame : '')+'.png'
   screenCanvas.toBlob(blob=>{ if (blob) download(blob,name) },'image/png')
+}
+$('useScore').onclick=()=>{
+  if (!built?.track) return
+  audio.remember(built.track)
+  $('toGarden').hidden=active==='garden'
+  status('copied')
+}
+$('toGarden').onclick=()=>{
+  selectDraft('garden')
+  sample.focus()
 }
 $('restore').onclick=()=>$('revert').showModal()
 $('confirmRestore').onclick=()=>{

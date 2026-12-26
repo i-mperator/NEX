@@ -37,6 +37,8 @@ In a score, the last function is `score(t:u32)->u32` or `score(t:u32,bpm:u32)->u
 ./nexc orbit.nxm -o preview.wav
 ```
 
+Choose **Use in scenes** to keep a copy under **My score**, then **Open Star Garden** and press **Music**. This slot lasts for the current tab. Running new code does not change it until you choose **Use in scenes** again. Edited scenes stay paused until you run them explicitly.
+
 Playback requires Web Audio and a button press. Editing, rerunning or switching drafts stops it. A browser without audio can still display and export a score. The audio graph receives a note table and tempo from the worker. Only the bundled SDK mixer runs in the player.
 
 ## Files and execution
