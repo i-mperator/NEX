@@ -117,8 +117,8 @@
     },
     "examples/garden.nex": {
       "role": "example",
-      "sha256": "4581c60bcd0ee17b104eea4eaaf94767a8bb7f90e279d2f24304c44e1aa2590a",
-      "size": 4405
+      "sha256": "e26c1639e538473108e30d7d3a17c0003471acd087ad0d5f0be9a623c0b1684a",
+      "size": 5229
     },
     "examples/lantern.nex": {
       "role": "example",

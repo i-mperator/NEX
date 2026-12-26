@@ -1,6 +1,7 @@
 """Run the built file with networking disabled. No development server required."""
 from pathlib import Path
 import os
+import re
 import subprocess
 import tempfile
 
@@ -79,7 +80,7 @@ def desktop(browser):
     page.locator('#step').click()
     expect(page.locator('#frame')).to_have_text('Frame 4')
     page.locator('#pause').click()
-    page.wait_for_function("parseInt(document.querySelector('#frame').textContent.split(' ')[1])>5")
+    expect(page.locator('#frame')).to_have_text(re.compile(r'^Frame ([6-9]|\d{2,})$'))
     page.locator('#pause').click()
     with tempfile.TemporaryDirectory() as tmp:
         root = Path(tmp)

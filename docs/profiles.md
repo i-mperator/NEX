@@ -32,7 +32,7 @@ All scalar arguments and results in these entries are `u32`. Interactive host fu
 
 ### Star Garden
 
-[Garden](../examples/garden.nex) uses `draw` and four standard modules. Each flower grows in a 20-pixel lane. A click changes the height in that lane. Keys 1 through 8 light the flowers from left to right. Space switches the palette and R restores the starting layout. The eight three-bit music levels control the light independently. A silent player still animates the stems.
+[Garden](../examples/garden.nex) uses `draw` and four standard modules. Each flower grows in a 20-pixel lane. A click changes the height in that lane. Keys 1 through 8 light the flowers from left to right. Up and Down adjust the selected flower. Space switches the palette and R restores the starting layout. The eight three-bit music levels control the light independently. A silent player still animates the stems.
 
 The first eight bytes of state hold target heights, the next eight hold current heights and the next eight hold light levels. The seed stores eight four-bit heights, lowest lane first. Zero selects the built-in arrangement. The [test](../tests/garden.mjs) drives this surface from Node.
 

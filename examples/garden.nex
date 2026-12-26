@@ -2,9 +2,11 @@ use "@canvas.nex";
 use "@input.nex";
 use "@notes.nex";
 
-// Star Garden. One flower for each voice in the NEXUS music player.
-// Click to plant, 1..8 to bloom, Space to change the sky, R to reset.
+// Star Garden. Each flower follows a voice in NEXUS.
+// Click to plant, 1..8 to pick, Up/Down to adjust.
+// Space changes the sky. R resets the garden.
 const Season:u32 = State + 24;
+const Selected:u32 = State + 25;
 
 fn sky(p:buf,warm:bool)->u32 {
     tint(p,0,0x080f20);
@@ -28,19 +30,25 @@ fn sky(p:buf,warm:bool)->u32 {
 }
 
 fn night(p:buf,t:u32)->u32 {
-    for y in 0..96 {
-        fill(p,y*160,160,1+y/12);
+    for y in 0..78 {
+        let band:u32=1+y/12;
+        fill(p,y*160,160,band);
+        if y%12>=9 {
+            for x in 0..40 {write(p,y*160+x*4+((y>>1)&3),band+1);}
+        }
     }
-    for i in 0..89 {
-        let x:u32=(i*41+i*i*13)%160;
-        let y:u32=(i*17+i*i*3)%52;
-        write(p,y*160+x,((i+t/5)&15)==0 ? 15 : 5);
+    for i in 0..91 {
+        let hash:u32=(i*2_654_435_761)^(i*i*31_337);
+        let x:u32=(hash>>16)%160;
+        let y:u32=(hash>>5)%50;
+        let flash:bool=((i+t/5)&31)==0;
+        write(p,y*160+x,flash ? 15 : 4+(hash&1));
     }
     for dy in -11..12 {
         for dx in -11..12 {
             let d:i32=dx*dx+dy*dy;
             if d<=121 && (dx-5)*(dx-5)+(dy+4)*(dy+4)>91 {
-                dot(p,116+dx,18+dy,d>98 ? 14 : 15);
+                dot(p,98+dx,19+dy,d>98 ? 14 : 15);
             }
         }
     }
@@ -62,7 +70,7 @@ fn flower(p:buf,x:i32,y:i32,size:i32,c:u32,light:u32)->u32 {
             let b:u32=magnitude(j);
             let d:u32=a+b;
             if d>u32(size) && (a!=b || d>u32(size)+2) {continue;}
-            if a>1 && b>1 && a!=b {continue;}
+            if a>1 && b>1 && a!=b && c==9 {continue;}
             let col:u32=d<2 ? 15 : (a==0 || b==0 || d<=3) ? c+2 : c;
             dot(p,x+i,y+j,col);
         }
@@ -75,13 +83,15 @@ fn flower(p:buf,x:i32,y:i32,size:i32,c:u32,light:u32)->u32 {
     return 0;
 }
 
-fn stem(p:buf,j:u32,t:u32,h:i32,light:u32)->u32 {
+fn stem(p:buf,j:u32,t:u32,h:i32,light:u32,back:bool)->u32 {
     let wind:i32=sin256(t*2+j*37);
-    let bend:i32=sin256(j*93)+wind/2;
-    let x:i32=i32(j)*20+10;
+    let bend:i32=sin256(j*93)+wind;
+    // The wallpaper crops sixteen columns on either side of the stage.
+    let base:i32=i32(back ? j*16+24 : j*20+10);
+    let x:i32=base;
     let c:u32=(0b1001_1010 & (1<<j))!=0 ? 9 : 12;
     for k in 0..h {
-        x=i32(j)*20+10+((k*bend)>>12);
+        x=base+((k*k*bend)>>18);
         let y:i32=88-k;
         dot(p,x,y,9);
         dot(p,x-1,y,8);
@@ -108,6 +118,7 @@ fn draw(p:buf,k:u32,t:u32,seed:u32,held:u32,music:u32)->u32 {
             write(p,State+16+j,0);
         }
         write(p,Season,0);
+        write(p,Selected,0);
         sky(p,false);
     }
     if pressed(k,Space) {
@@ -117,10 +128,20 @@ fn draw(p:buf,k:u32,t:u32,seed:u32,held:u32,music:u32)->u32 {
     if pressed(k,Click) {
         let j:u32=u32(mouse_x(k))/20;
         if j<8 {
+            write(p,Selected,j);
             write(p,State+j,u32(clamp(88-mouse_y(k),12,78)));
             write(p,State+8+j,4);
             write(p,State+16+j,7);
         }
+    }
+    if pressed(k,Note) {write(p,Selected,(k>>26)&7);}
+    if pressed(k,Up|Down) {
+        let lane:u32=read(p,Selected);
+        let change:i32=pressed(k,Up) ? 4 : -4;
+        let value:u32=u32(clamp(i32(read(p,State+lane))+change,12,78));
+        write(p,State+lane,value);
+        write(p,State+8+lane,value);
+        write(p,State+16+lane,7);
     }
     night(p,t);
     for j in 0..8 {
@@ -133,11 +154,11 @@ fn draw(p:buf,k:u32,t:u32,seed:u32,held:u32,music:u32)->u32 {
         if voice>light {light=voice;}
         if pressed(k,Note) && ((k>>26)&7)==j {light=7;}
         write(p,State+16+j,light);
-        stem(p,j,t,i32(h),light);
+        stem(p,j,t,i32(h),light,pressed(k,Backdrop));
     }
     for i in 0..112 {
         let x:i32=i32((i*73)%160);
-        let h:i32=i32((i*29)%9)+2;
+        let h:i32=i32(((i*i*67)^(i*23))%11)+2;
         for a in 0..h {
             dot(p,x+(a>>2),91-a,i%3==0 ? 0 : 7);
         }

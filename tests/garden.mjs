@@ -47,3 +47,28 @@ test('music changes the visible bloom even on a background surface',()=>{
   assert.notDeepEqual(silent.next(keys.background),playing.next(keys.background,0,0xffffff))
   assert.deepEqual([...playing.state.slice(16,24)],Array(8).fill(7))
 })
+
+test('number keys select a flower for bounded keyboard adjustments',()=>{
+  const game=garden()
+  game.next()
+  const original=game.state.slice(0,8)
+  game.next(keys.note | (4<<keys.noteShift))
+  game.next(keys.up)
+  assert.equal(game.state[4],original[4]+4)
+  for(let i=0;i<20;i++) game.next(keys.down)
+  original[4]=12
+  assert.deepEqual(game.state.slice(0,8),original)
+  for(let i=0;i<20;i++) game.next(keys.up)
+  assert.equal(game.state[4],78)
+  assert.equal(game.state[12],78)
+})
+
+test('the 128-column desktop crop keeps all eight flower cores visible',()=>{
+  const app=garden(0x76543210)
+  const pixels=app.next(keys.background)
+  for(let i=0;i<8;i++) {
+    const row=(88-app.state[i])*160
+    const lane=pixels.slice(row+16+i*16,row+32+i*16)
+    assert.ok(lane.includes(15),'missing flower in lane '+i)
+  }
+})
