@@ -35,7 +35,7 @@ function calculate(op, a, b, signed) {
 }
 
 function tokenize(source) {
-  return [...source.matchAll(/\/\/[^\n]*|\s+|"(?:[^"\\\n\r]|\\.)*"|'(?:[^'\\\n\r]|\\.)*'|\d\w*|[A-Za-z_]\w*|==|!=|<=|>=|<<|>>|->|&&|\|\||\.\.|./gu)]
+  return [...source.matchAll(/\/\/[^\n]*|\s+|"(?:[^"\\\n\r]|\\.)*"|'(?:[^'\\\n\r]|\\.)*'|\d\w*|[A-Za-z_]\w*|==|!=|<=|>=|<<|>>|->|=>|&&|\|\||\.\.|./gu)]
     .filter(([s]) => !/^\s|^\/\//.test(s))
 }
 
@@ -185,6 +185,54 @@ export function parse(input) {
     if (take('.')) return {op:'field',base,...field(base.type)}
     return base
   }
+  // A match is an expression. Labels use the constant evaluator, so the
+  // backends only need to compare one integer against distinct bit patterns.
+  function matchValue() {
+    need('(')
+    const subject=expr()
+    integer(subject)
+    need(')')
+    need('{')
+    const keys=new Set(), arms=[]
+    const folded=defining
+    let type
+    function result() {
+      const first=pos
+      const value=expr()
+      if (value.type!=='bool') integer(value)
+      if (!literals.has(value)) type??=value.type
+      return {first,value}
+    }
+    while (!take('_')) {
+      if (peek()==='}' || !peek()) error('match needs a final _ arm')
+      if (arms.length===16) error('match allows up to 16 labels')
+      const at=pos
+      defining=true
+      const key=expr(subject.type).value
+      defining=folded
+      if (keys.has(key)) error('duplicate match label',at)
+      keys.add(key)
+      need('=>')
+      arms.push({key,...result()})
+      need(',')
+    }
+    if (!arms.length) error('match needs an integer label',pos-1)
+    need('=>')
+    const fallback=result()
+    take(',')
+    need('}')
+    type??='u32'
+    for (const {value,first} of [...arms,fallback]) {
+      if (literals.has(value) && type==='i32' && value.value<=0x7fffffff) value.type=type
+      else if (value.type!==type) error('match arms need matching integers or booleans',first)
+    }
+    if (folded) {
+      const selected=arms.find(a=>a.key===subject.value)??fallback
+      return {op:'const',type,value:selected.value.value}
+    }
+    fn.usesMatch=true
+    return {op:'match',subject,arms:arms.map(({key,value})=>({key,value})),fallback:fallback.value,type}
+  }
   function primary() {
     const prefix = peek()
     if (take('-')) {
@@ -238,6 +286,10 @@ export function parse(input) {
       if (token==='offsetof') {need(',');value=field(key).offset}
       need(')')
       return {op:'const',type:'u32',value}
+    }
+    if (token==='match' && tokens[pos+1]?.[0]==='(' && !functions.has(token) && !records.has(token)) {
+      pos++
+      return matchValue()
     }
     if (defining && (peek()==='read' || tokens[pos+1]?.[0]==='('))
       error('function calls and memory are unavailable in constants')

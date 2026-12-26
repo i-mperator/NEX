@@ -32,6 +32,14 @@ const samples=[
    }`,
   file('examples/eclipse.nex','utf8'),
   `${prefix}
+    return match(i32(x%4)-1){
+      -1=>match(y%3){0=>x, 1=>y, _=>x+y},
+      0=>rem_or(y, x, 12),
+      1=>x<160 ? 17 : 98,
+      _=>y ^ x,
+    };
+   }`,
+  `${prefix}
     let band:bool = x<160 ? y<96 : y>=96;
     let dx:i32 = band ? -i32(x) : i32(y);
     return band || x==y ? u32(dx>>2) & 0b11_1111 : x>y ? 0x7f : 0xb0;

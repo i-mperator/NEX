@@ -71,6 +71,29 @@ The condition runs once. Only the chosen arm runs, so `n > 0 ? read(p, n-1) : 0`
 
 `&&` and `||` short-circuit. `!` negates booleans. Use `~` for bitwise inversion. Division and remainder with `/` and `%` require a nonzero literal divisor. For runtime divisors use `div_or(a,b,fallback)` and `rem_or(a,b,fallback)`. All three arguments are evaluated once, including the fallback. Signed division truncates toward zero. The exceptional quotient of the minimum signed integer and −1 wraps to the minimum signed integer.
 
+## Match expressions
+
+Use `match` to choose a result from a small set of integers.
+
+```nex
+fn sides(kind:u32)->u32 {
+    return match(kind) {
+        1 => 3,
+        2 => 4,
+        3 => 6,
+        _ => 0,
+    };
+}
+```
+
+`sides(2)` returns `4`. The subject runs once. Only the matching result runs, or the final `_` result when no label matches. A trailing comma is optional.
+
+- Use a `u32` or `i32` subject and 1 to 16 distinct constant labels of that type. A positive bare subject defaults to `u32`. Labels are compared by value, so `1` and `0b1` are duplicates.
+- Every arm must produce the same integer type or every arm must produce `bool`. Bare positive numbers adapt to a signed arm if they fit. An all-bare result is `u32`.
+- All arms are checked. In a constant declaration, the subject and every result must also be constant. An existing function or record named `match` keeps its normal call syntax.
+
+[Compass](../examples/compass.nex) uses constant expressions such as `Up | Right` to translate the four direction bits to degrees. Try `./nexc examples/compass.nex --run 6` for northeast (45 degrees).
+
 ## Buffers and records
 
 `read` and `write` operate on bytes. `read16`, `read32`, `write16` and `write32` use little-endian words, including unaligned offsets. The entire requested word must fit. `fill` and `copy` operate on byte ranges. Check the host profile's buffer length before writing. A C caller must provide valid storage.
@@ -114,10 +137,12 @@ statement = "let" param "=" expr ";" | id ["." id] "=" expr ";"
 conditional = "if" expr block ["else" (block | conditional)]
 atom   = primary ["." id]
 primary = ("!" | "~" | "-") atom | id | integer | byte | "true" | "false" | "(" expr ")"
+       | "match" "(" expr ")" "{" (constant_expr "=>" expr ",")+ "_" "=>" expr [","] "}"
        | ("i32" | "u32") "(" expr ")"
        | "sizeof" "(" record_name ")" | "offsetof" "(" record_name "," id ")"
        | "put" "(" expr "," expr "," string ")"
        | id "(" [expr ("," expr)*] ")" | ("read" | "read16" | "read32") "(" expr "," expr ")"
+constant_expr = expr  // restricted to constant operands and operations
 expr   = atom (binary_op atom)* ["?" expr ":" expr]
 integer = digit (["_"] digit)* | "0x" hex (["_"] hex)* | "0b" bit (["_"] bit)*
 bit = "0" | "1"

@@ -81,6 +81,19 @@ export function emitC(functions) {
       line('uint32_t '+temp+' = '+i+' + '+n.bytes.length+'u;')
       return temp
     }
+    if (n.op==='match') {
+      line(cType(n.type)+' '+temp+';')
+      line('switch ((uint32_t)'+expression(n.subject)+') {')
+      for (const {key,value} of n.arms) {
+        line('case '+key+'u: {')
+        line(temp+' = '+expression(value)+'; break;')
+        line('}')
+      }
+      line('default: {')
+      line(temp+' = '+expression(n.fallback)+';')
+      line('}}')
+      return temp
+    }
     if (n.op==='choice') {
       line(cType(n.type)+' '+temp+';')
       line('if ('+expression(n.test)+') {')
@@ -233,7 +246,7 @@ const ops = {'+':106,'-':107,'*':108,'/':110,'%':112,'&':113,'|':114,'^':115,'<<
 
 const signedOps = {'/':109,'%':111,'>>':117,'<':72,'>':74,'<=':76,'>=':78}
 function wasmBody(f,bufferSize,bindings) {
-  const scratch=f.usesRanges?5:f.usesDivision || f.usesOffer?3:f.usesPut || f.usesRecords || f.usesSpan || bufferSize?2:0
+  const scratch=f.usesRanges?5:f.usesDivision || f.usesOffer?3:f.usesPut || f.usesRecords || f.usesSpan || bufferSize?2:f.usesMatch?1:0
   const count = f.vars.length - f.params.length + scratch
   const out = count ? [1,...leb(count),127] : [0]
   let ifDepth=0, loop
@@ -245,6 +258,21 @@ function wasmBody(f,bufferSize,bindings) {
       case 'neg': out.push(65,0); emit(n.value); out.push(107); break
       case '!': emit(n.value); out.push(69); break
       case '~': emit(n.value); out.push(65,127,115); break
+      case 'match': {
+        // Only a taken arm can overwrite this scratch local. No later
+        // comparison runs on that path, even if the arm contains a match.
+        const slot=leb(f.vars.length)
+        emit(n.subject)
+        out.push(33,...slot)
+        for (const {key,value} of n.arms) {
+          out.push(32,...slot,65,...leb(key,true),70,4,127) // i32.eq, if (result i32)
+          emit(value)
+          out.push(5)
+        }
+        emit(n.fallback)
+        for (let i=0;i<n.arms.length;i++) out.push(11)
+        break
+      }
       case 'choice':
         emit(n.test); out.push(4,127) // if (result i32), select would evaluate both arms
         emit(n.yes); out.push(5)

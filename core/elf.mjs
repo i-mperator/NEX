@@ -100,6 +100,20 @@ export function emitRasterELF(fs) {
       if(n.op==='neg') {expr(n.value);byte(0xf7,0xd8);return}
       if(n.op==='!') {expr(n.value);byte(0x83,0xf0,1);return}
       if(n.op==='~') {expr(n.value);byte(0xf7,0xd0);return}
+      if(n.op==='match') {
+        const done=Symbol()
+        expr(n.subject)
+        for (const {key,value} of n.arms) {
+          const next=Symbol()
+          byte(0x3d);word(key) // cmp eax,imm32 keeps the subject for the next label
+          rel(next,0x0f,0x85)
+          expr(value);rel(done,0xe9)
+          label(next)
+        }
+        expr(n.fallback)
+        label(done)
+        return
+      }
       if(n.op==='choice') {
         const no=Symbol(),done=Symbol()
         expr(n.test);byte(0x85,0xc0)

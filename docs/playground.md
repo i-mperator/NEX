@@ -19,6 +19,8 @@ Open `build/nex-playground.html` in a current browser with JavaScript, Web Worke
 | Program | Try this | Expected result |
 |---|---|---|
 | [Star Garden](../examples/garden.nex) | Tap the screen, press 1 through 8 or focus the screen and press Space. | One of eight flowers grows, lights up or changes color with the sky. |
+| [Relay](../examples/relay.nex) | Tap a cell to toggle its row and column. Use Enter or **?** for a hint. | Light all 16 cells. Space plays the highlighted cell or advances after a win. |
+| [Compass](../examples/compass.nex) | Try `6`, `9` and `3` as direction bits. | A `match` expression returns 45°, 225° and 360 (conflicting directions). |
 | [Orbit](../examples/orbit.nex) | Choose bar 9 and press **Music**. | The cursor follows the notes from step 129. Export the 16 bars as an NXM file. |
 | [Eclipse](../examples/eclipse.nex) | Change the pixel function and choose Run, then PNG. | The downloaded image is the unscaled 320 × 192 raster. |
 | [Square root](../examples/root.nex) | Set Input to `1764` and press Enter. | The result is `42`. Try `1763` for `41`. |
@@ -26,6 +28,12 @@ Open `build/nex-playground.html` in a current browser with JavaScript, Web Worke
 **Run** or **Ctrl/⌘ + Enter** compiles the active draft. Input holds a seed for live programs or comma-separated arguments for a scalar call. Zero-argument functions take an empty input. Raster programs ignore this field. Select a different example and come back to continue a draft. Restoring the original text requires confirmation.
 
 The final function determines the profile. See [runtime profiles](profiles.md) for the signatures of `draw`, `update` and `paint`, `pixel` and `score`. Other entry points must accept and return only `u32`, `i32` or `bool`. Focus a live screen for arrows, Space, Enter, R and keys 1 through 8. Pause stops the clock. Step and explicit input advance a paused program. With reduced motion enabled, live scenes start paused.
+
+## Relay controls
+
+With the screen focused, use the arrows to move the copper outline and Space to play. The crossing cell changes once. The four green bars count the lit cells in each row. Ctrl/⌘ + Z or the left arrow button undoes up to 64 moves. R restarts the board. Keys 1 through 8 select a level. The seed changes the starting arrangement.
+
+Relay requests `wait_input()` after every frame. When you see **Waiting for input**, the scene is ready for another move. The general **Step** control also works when motion is paused.
 
 ## Listen to a program
 

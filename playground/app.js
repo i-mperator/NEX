@@ -48,8 +48,11 @@ const strings={
   limit:['Source exceeds 8,192 UTF-8 bytes.','Исходник превышает 8192 байта UTF-8.'],
   exportFirst:['Run this draft to enable compiled formats.','Для экспорта сборки сначала запусти этот код.'],
   exportOk:['Generated code needs the matching host interface.','Для работы кода нужна совместимая среда.'],
+  relay:['Relay','Реле'], stages:['Levels','Уровни'], chooseLevel:['Choose a level from 1 to 8','Выбрать уровень от 1 до 8'],
+  relayHint:['Light all cells. Tap to flip a row and column. Arrows + Space to play · Enter hints · Ctrl/⌘ Z undoes · R resets',
+             'Зажги всё поле. Касание меняет ряд и столбец. Стрелки и пробел — ход · Enter — подсказка · Ctrl/⌘ Z — отмена · R — сброс'],
   garden:['Star Garden','Звёздный сад'], eclipse:['Eclipse','Затмение'], lens:['Light rings','Кольца света'],
-  root:['Square root','Квадратный корень'], fib:['Fibonacci','Фибоначчи'], lantern:['Lantern','Фонарь'],
+  compass:['Compass','Компас'], root:['Square root','Квадратный корень'], fib:['Fibonacci','Фибоначчи'], lantern:['Lantern','Фонарь'],
   gardenHint:['Click to plant · 1–8 to select · ↑ ↓ to grow or trim · Space to change sky · R to reset',
               'Щелчок — посадить · 1–8 — выбрать · ↑ ↓ — высота · Пробел — небо · R — сброс'],
   liveHint:['Focus the screen for arrows, Space, Enter, R and 1–8. Input sets the seed.',
@@ -66,7 +69,7 @@ const encoder=new TextEncoder()
 let ru=navigator.language.startsWith('ru')
 const tr=key=>strings[key][Number(ru)]
 const drafts=new Map()
-const defaults={garden:'0',root:'1764',lantern:'0b1111_0001',fib:'31',
+const defaults={garden:'0',relay:'0',root:'1764',compass:'0b0110',lantern:'0b1111_0001',fib:'31',
   ...Object.fromEntries(songs.map(song=>[song.id,String(song.bpm)]))}
 let active='',draft
 function addDraft(id,name,text,arg='') {
@@ -104,7 +107,7 @@ function highlight() {
     const [word]=match
     const end=match.index+word.length
     const type=word.startsWith('//') ? 'comment' : /^['"]/.test(word) ? 'str'
-      : /^\d/.test(word) ? 'num' : /^(fn|let|const|struct|use|return|if|else|while|for|in|continue|break|true|false)$/.test(word) ? 'kw'
+      : /^\d/.test(word) ? 'num' : /^(fn|let|const|struct|use|return|if|else|match|while|for|in|continue|break|true|false)$/.test(word) ? 'kw'
       : /^(buf|bool|[ui](8|16|32))$/.test(word) ? 'type' : text[end]==='(' ? 'func' : ''
     if (!type) continue
     layer.append(text.slice(at,match.index))
@@ -164,7 +167,11 @@ function controls() {
   $('mode').toggleAttribute('data-stale',Boolean(shown && !built))
   $('mode').textContent=!shown ? '' : !built ? tr('stale') : tr(shown.mode)+
     (shown.width ? '  ·  '+shown.width+' × '+shown.height : '')
-  $('hint').textContent=shown ? tr(shown.mode==='live' && active==='garden' ? 'gardenHint' : shown.mode+'Hint') : ''
+  const example=shown?.mode==='live' && draft.source===draft.original && (active==='garden' || active==='relay')
+  const relay=example && active==='relay'
+  $('hint').textContent=shown ? tr((example ? active : shown.mode)+'Hint') : ''
+  $('buttonLabel').textContent=tr(relay?'stages':'touch')
+  $('voices').setAttribute('aria-label',tr(relay?'chooseLevel':'voices'))
   $('signature').textContent=shown?.signature ?? ''
   screenCanvas.toggleAttribute('data-live',live)
   screenCanvas.tabIndex=live ? 0 : -1
@@ -330,7 +337,7 @@ function send(bits) {
   hasInput=true
   schedule()
 }
-function voice(i) {
+function numberKey(i) {
   const button=$('voices').children[i]
   button.classList.add('lit')
   setTimeout(()=>button.classList.remove('lit'),180)
@@ -339,14 +346,21 @@ function voice(i) {
 for (let i=0;i<8;i++) {
   const button=document.createElement('button')
   button.textContent=String(i+1)
-  button.onclick=()=>voice(i)
+  button.onclick=()=>numberKey(i)
   $('voices').append(button)
 }
 const commands={ArrowLeft:keys.left,ArrowRight:keys.right,ArrowUp:keys.up,ArrowDown:keys.down,
   ' ':keys.action,Enter:keys.enter,r:keys.reset,R:keys.reset}
 screenCanvas.onkeydown=e=>{
-  if (!canPlay() || e.ctrlKey || e.metaKey || e.altKey) return
-  if (/^[1-8]$/.test(e.key)) { e.preventDefault(); if (!e.repeat) voice(+e.key-1); return }
+  if (!canPlay() || e.altKey) return
+  if (e.ctrlKey || e.metaKey) {
+    if (!e.shiftKey && e.key.toLowerCase()==='z') {
+      e.preventDefault()
+      if (!e.repeat) send(keys.undo)
+    }
+    return
+  }
+  if (/^[1-8]$/.test(e.key)) { e.preventDefault(); if (!e.repeat) numberKey(+e.key-1); return }
   const bit=commands[e.key]
   if (!bit) return
   e.preventDefault()

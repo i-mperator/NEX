@@ -32,6 +32,7 @@ test('the browser example compiles to the same module and C source as the CLI co
   assert.equal(output.value,42)
   assert.deepEqual(output.bytes,emitWasm(tree))
   assert.equal(output.c,emitC(tree))
+  assert.equal(compileProgram(read('examples/compass.nex'),'0b0110',library).output.value,45)
   assert.equal(compileProgram(read('examples/lantern.nex'),'0b1111_0001',library).output.value,5)
   assert.equal(compileProgram(read('examples/fib.nex'),'31',library).output.value,1346269)
 })
