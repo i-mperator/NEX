@@ -20,6 +20,7 @@ For the offline editor, see [Playground verification](playground.md#verify-the-u
 
 | Change | Implementation | Evidence to add |
 |---|---|---|
+| Source archive | [Stored ZIP reader and writer](../core/archive.mjs) | Member limits, CLI and browser round trips, damaged data and isolation from neighboring files |
 | Grammar or type rule | [Front end](../core/frontend.mjs) | Accepted example, rejected input with location, semantics on C11 and Wasm |
 | Records or buffers | [Emitters](../core/emit.mjs) and front end | Exact end offsets, unaligned words, overlap and signed loads |
 | Raster emission | [ELF emitter](../core/elf.mjs) and [raster validation](../core/raster.mjs) | Compare P6 header and RGB payload against palette-expanded Wasm output |

@@ -34,7 +34,7 @@ const js=["'use strict'",'const workerSource='+json(worker),'const samples='+jso
   'const library='+json(library),'const keys='+json(keys),'const palette='+json(palette),
   'const mixer='+json(Buffer.from(mixerBytes()).toString('base64')),
   'const table='+json([...oscillatorTable()]),'const songPatterns='+json(songsData),
-  bundle(['core/names','core/diagnostic','core/music','core/sound','playground/deck']),
+  bundle(['core/names','core/archive','core/diagnostic','core/music','core/sound','playground/deck']),
   read('playground/app.js')].join(';\n')
 new Script(js)
 if (/<\/(?:script|style)/i.test(js+css)) throw Error('Unexpected closing tag')

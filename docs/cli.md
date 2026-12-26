@@ -43,3 +43,16 @@ The first command prints `135`. The second checks the program without executing 
 The ZIP contains the selected entry first and each transitive local import once, in ASCII order. It excludes unrelated files and `@` libraries. The receiving NEX installation or NEXUS OS image supplies those libraries. A fixed date and stored entries make repeated exports identical for the same file names and bytes.
 
 A portable entry and its dependencies each need a simple name of at most 23 ASCII characters including `.nex`. Start with a letter, digit, underscore or hyphen. Subsequent characters may also include dots. Names must be unique ignoring ASCII case. Use regular UTF-8 files of 1–8,192 bytes without NUL. The resolver accepts up to eight imports in total, including `@` modules. Host type checking cannot guarantee that a program fits the guest compiler or selects a supported guest profile.
+
+## Reopen a project
+
+Use the archive from the previous section or a project exported from [NEXUS Home](https://github.com/i-mperator/NEXUS-OS/blob/main/docs/OS.md#keep-a-project).
+
+```sh
+./nexc turn.nex.zip --check --json
+./nexc turn.nex.zip --run 6
+```
+
+For the unmodified example, the checker reports `turn` as the entry function and the runner prints `135`. The entry is always the first member, even if another file is named `main.nex`. Local imports can only read other members of that same archive. The compiler still supplies the standard `@` library. An absent local file is an error.
+
+The reader accepts NEX source archives of up to 96 KiB. It checks the complete byte layout, including CRCs, ordering and fixed metadata. A general ZIP tool may change these fields even if the source text stays the same. In that case select the individual sources in [Playground](playground.md) and export them again. Opening or checking the archive never extracts its files.

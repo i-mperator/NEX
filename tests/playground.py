@@ -260,6 +260,8 @@ def projects(browser):
             ([main, source('bad.nex', b'x' * 8193)], 'UTF-8'),
             ([main, source('bad.nex', b'\x00')], 'UTF-8')
         ]:
+            run.click()
+            expect(status).to_contain_text('Compiled')
             importer.set_input_files(files)
             expect(status).to_contain_text(message)
             expect(pick.locator('option')).to_have_count(count)
@@ -275,9 +277,33 @@ def projects(browser):
         expect(page.locator('[data-save="nex.zip"]')).to_be_hidden()
         page.keyboard.press('Escape')
 
+        # Open an archive whose entry is not main.nex. A sibling with that
+        # name is just a dependency. Keep the entry first when re-exporting.
+        entry = root / 'angle.nex'
+        entry.write_text('use "main.nex"; fn turn(n:u32)->u32{return angle(n)+90;}')
+        (root / 'main.nex').write_text('fn angle(n:u32)->u32{return n;}')
+        packed = root / 'quarter.nex.zip'
+        subprocess.run(['./nexc', entry, '--pack', packed], check=True, timeout=5)
+        importer.set_input_files(packed)
+        expect(status).to_contain_text('Project opened')
+        expect(page.locator('#filename')).to_have_text('angle.nex')
+        expect(value).not_to_be_visible()
+        args.fill('45')
+        run.click()
+        expect(value).to_have_text('135')
+        assert download(page, 'nex.zip', root).read_bytes() == packed.read_bytes()
+        count = pick.locator('option').count()
+        importer.set_input_files(source('bad.nex.zip', packed.read_bytes()[:-1]))
+        expect(status).to_contain_text('damaged or unsupported')
+        expect(pick.locator('option')).to_have_count(count)
+        expect(editor).to_have_value(entry.read_text())
+        expect(value).to_have_text('135')
+
     page.set_viewport_size({'width': 360, 'height': 780})
     page.locator('#lang').click()
     pick.select_option('main')
+    expect(page.locator('#filename')).to_have_text('main.nex')
+    expect(status).to_contain_text('WebAssembly')
     expect(value).to_have_text('135')
     page.locator('#export').click()
     expect(page.locator('[data-save="nex.zip"]')).to_contain_text('Проект')

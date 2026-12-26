@@ -49,8 +49,10 @@ const strings={
                'Проект открыт. Проверь файлы, выбери главный и нажми «Запустить».'],
   projectError:['Choose up to 9 different .nex files with simple names (23 ASCII characters or fewer).',
                 'Выбери до 9 разных файлов .nex. Используй простые имена до 23 символов латиницей.'],
-  projectHelp:['Try Quarter turn or select several .nex files together in Open. Imports see only this group and the built-in @ modules. Choose a file in Program to edit it. Run the entry and export Project to save its source and local imports in a ZIP. Other files stay in the tab.',
-               'Попробуй «Поворот на 90°» или выбери сразу несколько файлов .nex через «Открыть». Видны только файлы из этой группы и встроенные модули с @. Переключайся между ними в списке «Программа». Запусти главный файл и выбери «Экспорт» → «Проект». В ZIP войдут он и его локальные импорты.'],
+  archiveError:['Choose a .nex.zip exported by NEX or the NEXUS Home tools. This file is damaged or unsupported.',
+                'Выбери .nex.zip из NEX или утилиты Home. Файл повреждён или его формат не поддерживается.'],
+  projectHelp:['Try Quarter turn. In Open, choose a .nex.zip archive or select several .nex files together. Imports see only this group and the built-in @ modules. Choose a file in Program to edit it. Run the entry and export Project to save its source and local imports in a ZIP. Other files stay in the tab.',
+               'Попробуй «Поворот на 90°». Через «Открыть» выбери архив .nex.zip или несколько файлов .nex. Видны только файлы из этой группы и встроенные модули с @. Переключайся между ними в списке «Программа». Запусти главный файл и выбери «Экспорт» → «Проект». В ZIP войдут он и его локальные импорты.'],
   fileError:['Open a UTF-8 .nex file of up to 8,192 bytes.','Открой файл .nex в UTF-8 объёмом до 8192 байт.'],
   empty:['Write a function or pick an example.','Напиши функцию или выбери пример.'],
   limit:['Source exceeds 8,192 UTF-8 bytes.','Исходник превышает 8192 байта UTF-8.'],
@@ -487,25 +489,35 @@ $('file').onchange=async()=>{
     if (files.length>MAX_IMPORTS+1 || unique.size!==files.length || files.some(f=>!validModuleName(f.name,true)))
       return status('projectError','error')
   }
+  const zipped=files.length===1 && files[0].name.endsWith('.nex.zip')
   try {
-    const batch=[]
-    for (const file of files) {
-      if ((files.length>1 && !file.size) || file.size>MODULE_BYTES || !/\.nex$/i.test(file.name)) throw Error()
-      const text=new TextDecoder('utf-8',{fatal:true}).decode(await file.arrayBuffer())
+    let batch=[]
+    if (zipped) {
+      if (files[0].size>ARCHIVE_LIMIT) throw Error()
+      const bytes=new Uint8Array(await files[0].arrayBuffer())
       if (request!==requestId) return
-      if (text.includes('\0')) throw Error()
-      const name=file.name.replace(/[\u0000-\u001f\u202a-\u202e\u2066-\u2069]/g,'').slice(0,120)
-      batch.push({name,text:text.replace(/\r\n?/g,'\n')})
+      batch=readSourceArchive(bytes)
+    } else {
+      for (const file of files) {
+        if ((files.length>1 && !file.size) || file.size>MODULE_BYTES || !/\.nex$/i.test(file.name)) throw Error()
+        const text=new TextDecoder('utf-8',{fatal:true}).decode(await file.arrayBuffer())
+        if (request!==requestId) return
+        if (text.includes('\0')) throw Error()
+        const name=file.name.replace(/[\u0000-\u001f\u202a-\u202e\u2066-\u2069]/g,'').slice(0,120)
+        batch.push({name,text})
+      }
     }
     // Read the entire selection before registering a single draft. Never
     // resolve an import against earlier selections, even with the same name.
     const index=++importCount
-    const group=batch.length>1 ? addGroup(index) : null
+    const group=zipped || batch.length>1 ? addGroup(index) : null
     const first='import-'+index
-    batch.forEach(({name,text},i)=>addDraft(i ? first+'-'+i : first,name,text,'',group))
-    selectDraft(group?.members.get('main.nex') ?? first)
+    batch.forEach(({name,text},i)=>addDraft(i ? first+'-'+i : first,name,text.replace(/\r\n?/g,'\n'),'',group))
+    // Archive order preserves an explicit entry even when one dependency
+    // happens to be called main.nex.
+    selectDraft(zipped ? first : group?.members.get('main.nex') ?? first)
   } catch {
-    if (request===requestId) status('fileError','error')
+    if (request===requestId) status(zipped?'archiveError':'fileError','error')
   }
 }
 

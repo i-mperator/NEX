@@ -6,6 +6,7 @@ Changes here describe work on the development branch. Version identifiers and re
 
 ### Added
 
+- Open a [source archive](docs/cli.md#reopen-a-project) from NEX or NEXUS Home in the Playground. The CLI can check or run the same archive directly.
 - Multi-file projects in the [Playground](docs/playground.md#work-with-several-files). Follow a diagnostic into another draft and export the entry with its local imports.
 - [`nexc --pack`](docs/cli.md#pack-a-source-project) and a [two-file example](examples/main.nex). The browser and CLI share the source archive writer.
 - [Relay](examples/relay.nex), an input-driven puzzle with eight levels, keyboard and touch controls, hints and undo.

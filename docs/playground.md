@@ -54,11 +54,11 @@ Playback requires Web Audio and a button press. Editing, rerunning or switching 
 
 Start with **Quarter turn**. It calls a function in **Compass**, which imports `@input.nex`. Change `bearing+90` to `bearing+180` in `main.nex` and run again with input `6` to see `225`.
 
-1. Select **Open** and choose the project's `.nex` files together. The editor selects `main.nex` when present, otherwise the first file. Review the text before pressing **Run**.
+1. Select **Open** and choose one `.nex.zip` exported by NEX or the NEXUS Home tools. The editor selects the archived entry. You can also choose several `.nex` files together. For a loose selection, the editor selects `main.nex` when present, otherwise the first file. Review the text before pressing **Run**.
 2. Switch files in **Program**. Running the selected entry uses the current drafts of its imports. If a diagnostic names another file, **Go to error** opens it at the reported position.
 3. Return to the entry, run it and choose **Export → Project**. Check the names shown in the dialog. Only the entry and its local dependencies go into the ZIP. Export any unrelated drafts separately.
 
-Each selection forms a separate group of up to nine files. Imports see that group and the six bundled `@` modules. Opening a single file gives it access only to `@` modules. Follow the [portable filename and size limits](cli.md#pack-a-source-project). The editor normalizes line endings to LF. To reopen a trusted archive, unpack it into an empty folder and select the source files together.
+Each selection forms a separate group of up to nine files. Imports see that group and the six bundled `@` modules. Opening a single file gives it access only to `@` modules. Follow the [portable filename and size limits](cli.md#pack-a-source-project). The editor normalizes line endings to LF. Keep the exported ZIP intact. The reader accepts only the [NEX archive layout](cli.md#reopen-a-project). For projects from other tools, select the individual sources.
 
 ## Files and execution
 

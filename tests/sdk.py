@@ -40,6 +40,8 @@ with tempfile.TemporaryDirectory() as temp:
     assert cli(entry, '--run', '9') == b'315\n'
     bundle = Path(temp) / 'turn.nex.zip'
     assert cli(entry, '--pack', bundle) == b'main.nex\ncompass.nex\n'
+    assert cli(bundle, '--run', '3') == b'360\n'
+    assert json.loads(cli(bundle, '--check', '--json'))['entry']['name'] == 'turn'
     with ZipFile(bundle) as z:
         assert z.namelist() == ['main.nex', 'compass.nex'] and z.testzip() is None
         for member in z.infolist():

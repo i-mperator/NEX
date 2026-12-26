@@ -34,6 +34,8 @@ The audio tool produces a score in a separate process and instantiates the fixed
 
 The browser worker receives a snapshot of one selection. Its resolver reads local names from that snapshot and `@` names from the embedded library. The CLI uses bounded file reads for `--pack`. Both paths use [the same name rules](../core/names.mjs) and [diagnostic parser](../core/diagnostic.mjs). A [source archive](../core/archive.mjs) visits the resolved units, places the entry first and omits library units. It never enumerates the source directory.
 
+On input, the reader takes bounded slices from the local headers, decodes UTF-8 strictly and checks the original bytes against the writer's deterministic representation. This covers the central directory, CRCs and record offsets without a decompressor. The CLI and the Playground both accept archives from NEX and the NEXUS Home tools. The first member identifies the entry. Imported files resolve inside that selection, with only `@` modules supplied by the compiler.
+
 ## SDK boundary
 
 [tools/sdk.py](../tools/sdk.py) enumerates allowed files by role, records each size and digest in [sdk.json](../sdk.json) and emits an archive with fixed entry metadata. Consumers can verify the manifest without executing the compiler. See [integration](integration.md) for the version policy.

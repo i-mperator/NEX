@@ -1,5 +1,7 @@
 import {MAX_IMPORTS,MODULE_BYTES,localSourceName} from './names.mjs'
 
+export const ARCHIVE_LIMIT=96*1024
+
 // A bounded, flat ZIP for Home. Only the files the resolver actually read
 // can be exported. The OS supplies its own @ modules from ROM.
 export function sourceArchive(project,entry) {
@@ -7,6 +9,10 @@ export function sourceArchive(project,entry) {
   const files=project.units.slice(0,-1).filter(u=>!u.name.startsWith('@'))
   files.sort((a,b)=>a.name<b.name?-1:a.name>b.name?1:0)
   files.unshift({name:entry,text:root.text})
+  return encodeArchive(files)
+}
+
+function encodeArchive(files) {
   if (files.length>MAX_IMPORTS+1) throw RangeError('too many project files')
 
   const names=new Set(),encoder=new TextEncoder()
@@ -53,4 +59,33 @@ export function sourceArchive(project,entry) {
   u32(0x06054b50);u16(0);u16(0);u16(entries.length);u16(entries.length)
   u32(length);u32(directory);u16(0)
   return {bytes,names:files.map(f=>f.name)}
+}
+
+// Read only the stored format emitted above and by the NEXUS Home tools.
+// Re-encoding a bounded selection checks the CRCs, both sets of headers,
+// offsets and end record, without implementing a general ZIP extractor.
+export function readSourceArchive(bytes) {
+  const invalid=()=>{throw SyntaxError('invalid NEX project archive')}
+  if (!(bytes instanceof Uint8Array) || bytes.length>ARCHIVE_LIMIT) invalid()
+  const view=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength)
+  const utf8=new TextDecoder('utf-8',{fatal:true,ignoreBOM:true})
+  const files=[]
+  let at=0
+  while (at+30<=bytes.length && view.getUint32(at,true)===0x04034b50) {
+    const size=view.getUint32(at+18,true)
+    const length=view.getUint16(at+26,true)
+    if (files.length>MAX_IMPORTS || size>MODULE_BYTES || length>23 ||
+        at+30+length+size>bytes.length) invalid()
+    at+=30
+    const name=utf8.decode(bytes.subarray(at,at+length))
+    at+=length
+    const text=utf8.decode(bytes.subarray(at,at+size))
+    at+=size
+    if (files.length>1 && name<=files.at(-1).name) invalid()
+    files.push({name,text})
+  }
+  if (!files.length) invalid()
+  const copy=encodeArchive(files).bytes
+  if (copy.length!==bytes.length || !copy.every((b,i)=>b===bytes[i])) invalid()
+  return files
 }

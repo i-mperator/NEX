@@ -43,6 +43,12 @@ run main.elf 3
 
 The results are `135` and `360`. Conflicting direction keys produce the sentinel `360`, which the rotation leaves unchanged. The guest disk disappears when QEMU exits. See the [launcher guide](https://github.com/i-mperator/NEXUS-OS/blob/main/docs/getting-started.md) for the import limits.
 
+## Bring guest edits back
+
+Use the [Home project guide](https://github.com/i-mperator/NEXUS-OS/blob/main/docs/OS.md#keep-a-project) to edit files on a separate writable disk. Shut down the guest before reading the image. Select the entry and each local import explicitly with `tools/home.py to-project`. It writes the named files in NEX archive order and leaves the rest of the disk private.
+
+Choose **Open** in the Playground or use `./nexc edited.nex.zip --check --json`. Only the compiler resolves the imports and validates types. The Home export can carry incomplete work, so check the archive before sharing it.
+
 ## Updating the boundary
 
 When an SDK input changes, run `make refresh-sdk` and review the manifest diff. Run `make -j1 test`, then test the updated SDK in a separate OS worktree before proposing a new lock. For incompatible manifest layout changes, bump the manifest schema and update the consumer in a coordinated change. Preserve explicit module roles and old valid format fixtures.

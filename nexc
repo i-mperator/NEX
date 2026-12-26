@@ -17,6 +17,8 @@ try {
   nexc FILE.nex --check [--json]          Resolve imports and check types
   nexc FILE.nex --run [ARGS...]           Call the final scalar function in Wasm
   nexc FILE.nex --pack FILE.nex.zip       Bundle the entry and its local imports
+  nexc FILE.nex.zip --check [--json]      Check an archived project in memory
+  nexc FILE.nex.zip --run [ARGS...]       Run the archived scalar entry
   nexc FILE.nex -o OUTPUT.c|.o|.wasm|.elf
   nexc FILE.nex --filter FILE [number]
   nexc FILE.nex --pair OTHER.nex [x [y]]

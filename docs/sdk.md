@@ -23,7 +23,7 @@ node nexc examples/main.nex --run 6
 node nexc examples/main.nex --pack turn.nex.zip
 ```
 
-The ZIP includes `main.nex` and `compass.nex`. The receiving compiler supplies `@input.nex`. Existing output files are preserved.
+The ZIP includes `main.nex` and `compass.nex`. The receiving compiler supplies `@input.nex`. The pack command leaves existing output files intact. Run `node nexc turn.nex.zip --check --json` to check the archive in memory. Then `node nexc turn.nex.zip --run 3` returns `360` for conflicting directions. This reader accepts the layout written by NEX and NEXUS Home. Keep the ZIP intact when transferring it.
 
 The SDK includes the CLI, portable profiles, standard modules, examples, comparison fixtures, package metadata and license. The full source checkout provides the development Makefile and tests. The SHA-256 of `sdk.json` identifies this SDK for consumers. Point the NEXUS OS build variable `NEX_ROOT` at this directory to use a verified copy.
 

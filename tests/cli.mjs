@@ -4,6 +4,7 @@ import {spawnSync} from 'node:child_process'
 import {mkdtempSync,readFileSync,readdirSync,rmSync,symlinkSync,writeFileSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
+import {sourceArchive} from '../core/archive.mjs'
 
 function command(...args) {
   const result=spawnSync('./nexc',args,{encoding:'utf8',timeout:8500})
@@ -108,4 +109,23 @@ test('pack checks the dependency graph before creating a new file',t=>{
   const copy=join(dir,'copy.nex.zip')
   output('examples/main.nex','--pack',copy)
   assert.deepEqual(readFileSync(copy),first)
+})
+
+test('archive commands never resolve missing local files beside the ZIP',t=>{
+  const dir=mkdtempSync(join(tmpdir(),'nex-source-'))
+  t.after(()=>rmSync(dir,{recursive:true,force:true}))
+  const zip=join(dir,'a project.nex.zip')
+  output('examples/main.nex','--pack',zip)
+  assert.equal(output(zip,'--run','6'),'135')
+  const summary=JSON.parse(output(zip,'--check','--json'))
+  assert.deepEqual(summary.modules,['@input.nex','compass.nex'])
+  assert.equal(summary.entry.name,'turn')
+  const text='use "other.nex"; fn run()->u32{return found();}'
+  writeFileSync(join(dir,'other.nex'),'fn found()->u32{return 73;}')
+  writeFileSync(zip,sourceArchive({units:[{name:'',text}]},'entry.nex').bytes)
+  assert.match(command(zip,'--check').stderr,/module unavailable: other\.nex/)
+  assert.match(command(zip,'--run').stderr,/module unavailable: other\.nex/)
+  writeFileSync(zip,Buffer.alloc(96*1024+1))
+  assert.equal(command(zip,'--check').status,1)
+  assert.deepEqual(readdirSync(dir).sort(),['a project.nex.zip','other.nex'])
 })
