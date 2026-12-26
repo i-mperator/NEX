@@ -83,6 +83,33 @@ jobs:
           path: build/ui/*.png
           retention-days: 7
           if-no-files-found: ignore
+      - name: Scan the SDK archive and standalone HTML for secrets
+        if: matrix.node == 24
+        shell: bash
+        run: |
+          set -euo pipefail
+          packages="$(mktemp -d "$RUNNER_TEMP/packages.XXXXXX")"
+          cp build/nex-sdk.zip build/nex-playground.html "$packages/"
+          (cd "$packages" && "$RUNNER_TEMP/gitleaks" dir --redact --no-banner --max-archive-depth=1 .)
+      - name: Record compiler inputs and output checksums
+        if: matrix.node == 24
+        shell: bash
+        run: |
+          {
+            echo '## NEX verification'
+            echo
+            echo 'SHA-256 covers the SDK manifest, the SDK ZIP and the HTML inside the Playground download.'
+            echo
+            echo '```text'
+            printf 'NEX commit %s\n' "$GITHUB_SHA"
+            printf 'Node.js '
+            node --version
+            python3 --version
+            gcc --version | sed -n '1p'
+            echo
+            sha256sum sdk.json build/nex-sdk.zip build/nex-playground.html
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
       - name: Save the tested offline playground
         if: success() && matrix.node == 24 && github.event_name == 'push'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

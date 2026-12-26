@@ -31,7 +31,7 @@ fn run(n:u32)->u32 {
 }
 ```
 
-An ordinary name such as `use "helpers.nex";` is resolved next to the entry file. Standard modules start with `@` and resolve inside `nexlib/`. Libraries may only import other libraries. Leaf names must end in `.nex`, use the permitted ASCII filename characters, and fit in 23 characters, including the optional prefix. Paths and directory traversal are excluded.
+An ordinary name such as `use "helpers.nex";` resolves next to a loose entry file. When the entry comes from a [source archive](cli.md#reopen-a-project), the resolver looks only inside that archive for ordinary names. Standard modules start with `@` and resolve inside `nexlib/`. Libraries may only import other libraries. Leaf names must end in `.nex`, use the permitted ASCII filename characters, and fit in 23 characters, including the optional prefix. Paths and directory traversal are excluded.
 
 The resolver loads at most eight distinct dependencies, each up to 8,192 bytes. It rejects cycles and resolves shared imports once. Names share a namespace. Even unused declarations are checked. The backends can omit unreachable imported functions while keeping entry-file functions.
 

@@ -8,6 +8,12 @@ Follow [Semantic Versioning](https://semver.org/) for the host toolchain. Before
 
 Version the SDK manifest schema independently of the toolchain. Record data format changes explicitly. NEXUS OS consumes a content digest and tests its own version pair. Its release number can differ.
 
+## Check a workflow build
+
+The [verification workflow](../.github/workflows/verify.yml) records the source commit, tool versions and SHA-256 digests in the Node 24 job summary. Compare `nex-sdk.zip` directly. For Playground, first extract `nex-playground.html` and compare the HTML file. The outer GitHub download can have different ZIP metadata.
+
+CI scans the checked-out tree and history reachable from the tested commit with Gitleaks. It also scans the built SDK archive and standalone HTML before upload. A clean scan can miss private data. Review the intended files and the author and committer identities before pushing, especially on a new machine.
+
 ## Prepare a candidate
 
 1. Review the intended version in `package.json`, changes in [the changelog](../CHANGELOG.md), supported hosts and outstanding limitations.
