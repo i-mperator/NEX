@@ -26,7 +26,7 @@ flowchart LR
 
 The C API uses `uint32_t`, `int32_t`, `_Bool` and byte pointers. A native caller provides correct memory and host services. The Wasm emitter imports used host functions under `nexus`. The filter and interactive wrappers instantiate their own modules with profile-specific buffer limits. The pair runtime places blocking channel operations in separate workers. See [profiles](profiles.md) for entry points.
 
-The audio tool produces a score in a separate process and instantiates the fixed mixer source in Wasm for playback. The same source compiles to C for the OS. Graphics and audio tests compare concrete bytes. Measurement data about a developer machine is unnecessary for these checks.
+The audio tool produces a score in a separate process and instantiates the fixed mixer source in Wasm for playback. The same source compiles to C for the OS. The [Playground](playground.md) and NEXUS OS's Vitrazh editor share [the Web Audio player](../core/sound.mjs). Both consume fixed-length note masks from a worker. The player runs the trusted mixer, loops a stereo buffer and keeps voice levels aligned with the audio clock. Graphics and audio tests compare concrete bytes.
 
 ## SDK boundary
 

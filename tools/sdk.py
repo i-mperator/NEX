@@ -10,7 +10,7 @@ ROOT = Path(__file__).resolve().parents[1]
 MANIFEST = ROOT / 'sdk.json'
 LIBRARIES = ('canvas', 'digits', 'input', 'math', 'notes', 'shapes')
 CORE = ('animation', 'card', 'channel', 'elf', 'emit', 'filter', 'frontend', 'live',
-        'music', 'pair', 'pair-worker', 'project', 'raster', 'scalar', 'score', 'surface', 'tones')
+        'music', 'pair', 'pair-worker', 'project', 'raster', 'scalar', 'score', 'sound', 'surface', 'tones')
 TOOLS = ('check', 'music', 'preview', 'project', 'run', 'synth', 'track')
 EXAMPLES = ('ask', 'calc', 'caps', 'eclipse', 'fib', 'garden', 'lantern', 'lens', 'orbit', 'polar',
             'rain', 'reply', 'root', 'stats', 'tidy')

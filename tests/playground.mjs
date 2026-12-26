@@ -8,6 +8,8 @@ import {rasterTree,renderNex} from '../core/raster.mjs'
 import {readProject} from '../tools/project.mjs'
 import {emitC,emitWasm} from '../core/emit.mjs'
 import {parse} from '../core/frontend.mjs'
+import {songs,readScore,writeScore} from '../core/music.mjs'
+import {scorePattern} from '../core/score.mjs'
 
 const read=path=>readFileSync(path,'utf8')
 const library=new Map(Object.keys(JSON.parse(read('sdk.json')).files)
@@ -60,11 +62,36 @@ test('raster pixels and live inputs match the native JS hosts',()=>{
     assert.deepEqual(frame.inks,host.inks)
     assert.equal(frame.frame,host.frames)
   }
+  for (const levels of [0x1ffffff,0x7654321,0]) {
+    const frame=browser.frame(0,0,levels)
+    assert.deepEqual(frame.pixels,host.next(0,0,levels))
+  }
   const paint=compileProgram(
     'fn update(p:buf,k:u32,t:u32)->u32{write(p,0,k);return t;}\n'+
     'fn paint(p:buf,x:u32,y:u32,t:u32)->u32{return read(p,0)^x^y;}','',library)
   assert.equal(paint.frame(14).pixels[163],14^3^1)
   assert.equal(paint.frame().done,true)
+})
+
+test('the score preview exports 16 bars at the selected tempo',()=>{
+  for (const {id,bpm} of songs) {
+    const src=read('examples/'+id+'.nex')
+    const {output}=compileProgram(src,String(bpm),library)
+    assert.equal(output.mode,'score')
+    assert.equal(output.track.bpm,bpm)
+    assert.deepEqual(output.track.pattern,scorePattern(src,bpm))
+    assert.deepEqual(readScore(writeScore(output.track)),output.track)
+  }
+  const probe='fn score(t:u32,n:u32)->u32{return 256+n+t;}'
+  for (const input of ['60','','180']) {
+    const {output:{track}}=compileProgram(probe,input,library)
+    assert.equal(track.bpm,Number(input)||104)
+    assert.deepEqual(track.pattern,Uint8Array.from({length:256},(_,i)=>track.bpm+i))
+  }
+  for (const input of ['-2','59','181','1.2','0','fast'])
+    assert.throws(()=>compileProgram(probe,input,library),RangeError)
+  for (const source of ['fn score()->u32{return 0;}','fn score(i:i32)->i32{return i;}'])
+    assert.throws(()=>compileProgram(source,'',library),/expected score/)
 })
 
 test('rejects filesystem imports, invalid entries and oversized UTF-8 before execution',()=>{

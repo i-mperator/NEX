@@ -23,7 +23,7 @@
 
 ## Try NEX in the browser
 
-Open [NEX Playground](docs/playground.md) to grow a flower in Star Garden, change a line of code and run it again. The standalone page includes the compiler and six standard modules. Build it with `make playground` or download the `nex-playground` artifact from [Verify NEX](https://github.com/i-mperator/NEX/actions/workflows/verify.yml).
+Open [NEX Playground](docs/playground.md) to grow a flower in Star Garden. Press **Music** to watch the flowers respond to each voice, or select **Orbit** to edit the score and export it to NEXUS OS. The standalone page includes the compiler and six standard modules. Build it with `make playground` or download the `nex-playground` artifact from [Verify NEX](https://github.com/i-mperator/NEX/actions/workflows/verify.yml).
 
 ## Run your first program
 
@@ -108,7 +108,7 @@ make -j1 test
 make -j1 sdk
 ```
 
-These targets build the examples, run the compiler and profile tests serially, test an extracted SDK and write `build/nex-sdk.zip`. The [SDK manifest](sdk.json) identifies the compiler, modules and media code shared with [NEXUS OS](https://github.com/i-mperator/NEXUS-OS).
+These targets build the examples, run the compiler and profile tests serially, test an extracted SDK and write `build/nex-sdk.zip`. You can also download `nex-sdk.zip` from a successful [main branch verification](https://github.com/i-mperator/NEX/actions/workflows/verify.yml?query=branch%3Amain) for 14 days while signed in to GitHub. The [SDK manifest](sdk.json) identifies the compiler, modules and media code shared with [NEXUS OS](https://github.com/i-mperator/NEXUS-OS).
 
 ## Scope
 

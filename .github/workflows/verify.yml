@@ -89,3 +89,11 @@ jobs:
           path: build/nex-playground.html
           retention-days: 30
           if-no-files-found: error
+      - name: Save the verified standalone SDK
+        if: success() && matrix.node == 24 && github.event_name == 'push'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          path: build/nex-sdk.zip
+          archive: false
+          retention-days: 14
+          if-no-files-found: error

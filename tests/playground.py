@@ -4,6 +4,7 @@ import os
 import re
 import subprocess
 import tempfile
+import time
 
 from playwright.sync_api import sync_playwright, expect
 
@@ -34,13 +35,34 @@ def capture(page, name):
     page.screenshot(path=OUTPUT / (name + '.png'), full_page=True)
 
 
-def open_page(browser, width, height, locale, **kwargs):
+def open_page(browser, width, height, locale, audio=None, **kwargs):
     page = browser.new_page(viewport={'width': width, 'height': height}, locale=locale,
                             offline=True, reduced_motion='reduce', **kwargs)
     page.set_default_timeout(6500)
     page.on('pageerror', lambda e: errors.append(str(e)))
     page.on('console', lambda m: errors.append(m.text) if m.type == 'error' else None)
     page.on('request', lambda r: requests.append(r.url) if r.url.startswith(('http:', 'https:')) else None)
+    if audio == 'denied':
+        page.add_init_script("window.AudioContext=class { constructor(){throw Error('disabled')} }")
+    elif audio == 'silent':
+        page.add_init_script("""
+        window.opens=0
+        window.AudioContext=class extends window.AudioContext {
+            constructor(options) {
+                super({...options,sinkId:{type:'none'}})
+                window.testAudio=this
+                window.opens++
+            }
+            createBufferSource() {
+                const node=super.createBufferSource()
+                const start=node.start.bind(node)
+                node.start=(at,offset)=>{node.seekOffset=offset; start(at,offset)}
+                window.lastSource=node
+                node.onended=()=>{node.hasEnded=true}
+                return node
+            }
+        }
+        """)
     page.goto(URL)
     expect(page.locator('#png')).to_be_enabled()
     return page
@@ -152,6 +174,98 @@ def desktop(browser):
     page.close()
 
 
+def music(browser):
+    page = open_page(browser, 1280, 850, 'en-US', audio='silent')
+    pick = page.locator('#sample')
+    listen = page.locator('#listen')
+    volume = page.locator('#volume')
+    editor = page.locator('#source')
+    screen = page.locator('#screen')
+    editor.fill('fn draw(p:buf,k:u32,t:u32,s:u32,h:u32,m:u32)->u32{write(p,0,m>0 ? 1 : 0);return 0;}')
+    editor.press('Control+Enter')
+    expect(listen).to_be_visible()
+    before = screen.evaluate('c=>c.toDataURL()')
+    page.locator('#track').select_option('polar')
+    expect(page.locator('#speed')).to_have_text('76 BPM')
+    assert page.evaluate('window.opens') == 0
+    listen.click()
+    expect(listen).to_have_attribute('aria-pressed', 'true', timeout=15000)
+    start = page.evaluate('window.testAudio.currentTime')
+    assert page.evaluate("""() => testAudio.state==='running' && testAudio.sinkId.type==='none'
+        && lastSource.loop && lastSource.buffer.numberOfChannels===2
+        && lastSource.buffer.getChannelData(0).some(sample=>Math.abs(sample)>0.001)""")
+    # Advancing the paused preview proves the sixth argument reaches the worker.
+    for _ in range(45):
+        page.locator('#step').click()
+        page.wait_for_timeout(60)
+        if screen.evaluate('c=>c.toDataURL()') != before:
+            break
+    assert screen.evaluate('c=>c.toDataURL()') != before
+    assert page.evaluate('window.testAudio.currentTime') > start
+    expect(page.locator('#voices button[style]').first).to_be_visible()
+    volume.press('Home')
+    expect(page.locator('#percent')).to_have_text('0%')
+    frame = page.locator('#frame').inner_text()
+    page.locator('#step').click()
+    expect(page.locator('#frame')).not_to_have_text(frame)
+    assert screen.evaluate('c=>c.toDataURL()') == before
+    assert page.evaluate("[...document.querySelectorAll('#voices button')].every(b=>!parseFloat(b.style.getPropertyValue('--level')))")
+    volume.press('ArrowRight')
+    page.locator('#track').select_option('rain')
+    expect(page.locator('#speed')).to_have_text('128 BPM', timeout=15000)
+    expect(listen).to_have_attribute('aria-pressed', 'true')
+    pick.select_option('orbit')
+    expect(page.locator('#score')).to_be_visible()
+    expect(listen).to_have_attribute('aria-pressed', 'false')
+    end = time.monotonic() + 3
+    while not page.evaluate('window.lastSource.hasEnded') and time.monotonic() < end:
+        page.wait_for_timeout(30)
+    assert page.evaluate('window.lastSource.hasEnded && window.opens===1')
+    expect(page.locator('#track')).to_be_hidden()
+    expect(page.locator('#bar')).to_have_text('Bar 1 / 16')
+    expect(page.locator('#roll i')).to_have_count(128)
+    expect(page.locator('#roll i.now')).to_have_count(8)
+    expect(page.locator('#roll i.on').first).to_be_visible()
+    capture(page, 'score')
+    check_page(page)
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        exported = download(page, 'nxm', root)
+        cli = root / 'cli.nxm'
+        subprocess.run(['./nexc', 'examples/orbit.nex', '-o', cli], check=True, timeout=5)
+        assert exported.name == 'orbit.nxm'
+        assert cli.read_bytes() == exported.read_bytes()
+    page.locator('#measure button').nth(8).click()
+    expect(page.locator('#bar')).to_have_text('Bar 9 / 16')
+    listen.click()
+    expect(listen).to_have_attribute('aria-pressed', 'true', timeout=15000)
+    expect(page.locator('#roll i').first).not_to_have_class(re.compile('now'))
+    assert page.evaluate('window.lastSource.seekOffset') == (48000 * 15 // 104) * 128 / 48000
+    listen.click()
+    expect(listen).to_have_attribute('aria-pressed', 'false')
+    page.locator('#input').fill('59')
+    page.locator('#run').click()
+    expect(page.locator('#status')).to_contain_text('60–180')
+    expect(page.locator('#deck')).to_be_hidden()
+    page.locator('#export').click()
+    expect(page.locator('[data-save=nxm]')).to_be_hidden()
+    page.keyboard.press('Escape')
+    page.locator('#input').fill('160')
+    page.locator('#run').click()
+    expect(page.locator('#speed')).to_have_text('160 BPM')
+    assert page.evaluate('window.opens') == 1
+    page.close()
+
+    denied = open_page(browser, 992, 750, 'ru-RU', audio='denied')
+    denied.locator('#listen').click()
+    expect(denied.locator('#status')).to_contain_text('Звук недоступен')
+    expect(denied.locator('#listen')).to_have_attribute('aria-pressed', 'false')
+    denied.locator('#step').click()
+    expect(denied.locator('#frame')).to_have_text('Кадр 2')
+    check_page(denied)
+    denied.close()
+
+
 def mobile(browser):
     page = open_page(browser, 390, 844, 'ru-RU', has_touch=True, is_mobile=True)
     expect(page.locator('#run')).to_contain_text('Запустить')
@@ -166,6 +280,18 @@ def mobile(browser):
     page.locator('#guide').tap()
     expect(page.locator('#help')).to_be_visible()
     page.locator('#help [data-close]').tap()
+    page.locator('#sample').select_option('rain')
+    expect(page.locator('#bar')).to_have_text('Такт 1 / 16')
+    page.locator('#measure button').last.tap()
+    expect(page.locator('#bar')).to_have_text('Такт 16 / 16')
+    page.evaluate('window.scrollTo(0,0)')
+    capture(page, 'score-mobile')
+    check_page(page)
+    page.set_viewport_size({'width': 320, 'height': 720})
+    check_page(page)
+    page.locator('#sample').select_option('garden')
+    expect(page.locator('#png')).to_be_enabled()
+    check_page(page)
     page.locator('#source').fill('fn run(n:u32)->u32{return n+11;}')
     page.locator('#mobileRun').tap()
     expect(page.locator('#value')).to_have_text('11')
@@ -181,8 +307,9 @@ with sync_playwright() as p:
     try:
         desktop(browser)
         mobile(browser)
+        music(browser)
     finally:
         browser.close()
 assert not errors, errors
 assert not requests, requests
-print('PASS offline NEX Playground, draft recovery, worker limits, input, downloads and layouts')
+print('PASS offline NEX Playground, draft recovery, worker limits, input, score export, Web Audio and layouts')

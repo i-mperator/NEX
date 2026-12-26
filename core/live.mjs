@@ -5,7 +5,10 @@ import {liveInstance,DRAW_SIZE,STATE_SIZE} from './surface.mjs'
 export * from './surface.mjs'
 
 export function liveTree(source) {
-  const functions=parse(source)
+  return validateLive(parse(source))
+}
+
+export function validateLive(functions) {
   const update=functions.find(f=>f.id==='update')
   const paint=functions.at(-1)
   const valid=(f,n)=>f?.type==='u32' && f.params.length===n &&

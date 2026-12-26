@@ -164,13 +164,48 @@ footer { border-top: 1px solid var(--rim); padding: 0 17px; height: 39px }
 }
 #number code { color: var(--muted); font: 15px var(--mono) }
 #number output { color: var(--mint); font: 650 clamp(30px,5vw,77px)/1.1 var(--mono); letter-spacing: -.06em }
+.deck {
+  display: flex; align-items: center; gap: 10px;
+  padding: 6px 16px; border-bottom: 1px solid var(--rim); background: #101f2d;
+}
+#listen { color: var(--mint); background: #15312f; padding: 0 11px; border: 1px solid #2e5852; flex: none }
+#listen[aria-pressed=true] { color: #0e2320; background: var(--mint) }
+#listen:hover { border-color: var(--mint) }
+#track { width: min(32%,158px); min-width: 90px; font-size: 14px; padding-left: 9px }
+#volume { width: 25%; max-width: 145px; padding: 0; margin: 0 0 0 auto; accent-color: var(--mint); cursor: pointer }
+#speed,#percent,#bar { white-space: nowrap; font: 13px var(--mono); color: var(--muted) }
+#percent { min-width: 4ch; text-align: right }
+#score {
+  position: absolute; inset: 0; display: grid; grid-template-rows: auto minmax(0,1fr) auto;
+  padding: clamp(12px,1.3vw,20px); gap: 13px;
+}
+.score-title { display: flex; justify-content: space-between; align-items: center; gap: 12px }
+#scoreName { font: 15px var(--mono); text-overflow: ellipsis; white-space: nowrap; overflow: hidden }
+#bar { color: var(--mint) }
+#roll,#measure { display: grid; grid-template-columns: repeat(16,minmax(0,1fr)); gap: 4px }
+#roll { grid-template-rows: repeat(8,1fr) }
+#roll i { border-radius: 4px; background: #162434 }
+#roll i:nth-child(4n+1) { background: #203348 }
+#roll i.on { background: var(--mint) }
+#roll i.on:nth-child(-n+64) { background: var(--amber) }
+#roll i.now { box-shadow: inset 0 0 0 2px var(--ink) }
+#measure button {
+  min-height: 34px; padding: 0; font: 13px var(--mono);
+  color: var(--muted); background: var(--tool); border-radius: 5px;
+}
+#measure button[aria-pressed=true] { background: var(--mint); color: #0a161c }
+#measure button:hover { border-color: var(--mint) }
 .transport { gap: 3px; border-block: 1px solid var(--rim); padding: 7px 10px }
 .transport button { padding: 0 9px; color: var(--ink); gap: 7px }
 #frame { margin-left: 7px; font-variant-numeric: tabular-nums }
 #png { margin-left: auto; color: var(--muted) }
 .interaction { flex: 1; padding: 16px 18px; display: flex; flex-direction: column; justify-content: center; gap: 11px }
 #voices { margin-top: 9px; display: grid; grid-template-columns: repeat(8,1fr); gap: 7px }
-#voices button { font: 14px var(--mono); background: #182636; border: 1px solid #334557; color: var(--ink); box-shadow: inset 0 -3px #0b121e; border-radius: 6px }
+#voices button::before {
+  content: ""; position: absolute; bottom: 0; width: 100%; height: var(--level,0%);
+  background: #72e0af42; pointer-events: none;
+}
+#voices button { position: relative; overflow: hidden; font: 14px var(--mono); background: #182636; border: 1px solid #334557; color: var(--ink); box-shadow: inset 0 -3px #0b121e; border-radius: 6px }
 #voices button:nth-child(3n+1) { border-top-color: var(--mint) }
 #voices button:nth-child(3n+2) { border-top-color: var(--amber) }
 #voices button:nth-child(3n) { border-top-color: var(--blue) }
@@ -201,6 +236,15 @@ dialog p,details,.example,.choices { margin-top: 12px }
 #save strong { color: var(--ink); font-size: 16px }
 #save code { color: var(--mint); grid-column: 2; grid-row: 1 }
 #save button span { grid-column: 1/-1; font-weight: 420 }
+@media (min-width: 851px) and (max-width: 1170px), (max-width: 540px) {
+  #track:not([hidden]) + #speed { display: none }
+  #measure { grid-template-columns: repeat(8,minmax(0,1fr)) }
+  #measure button { min-height: 29px }
+  #score { gap: 8px; padding: 10px }
+  #roll { gap: 3px }
+  .deck { padding-inline: 9px; gap: 7px }
+  #volume { flex: 1 }
+}
 @media (max-width: 1080px) {
   body { padding-inline: 19px }
   .workbench { gap: 12px }
@@ -247,6 +291,11 @@ dialog p,details,.example,.choices { margin-top: 12px }
   .transport { padding: 4px; gap: 0 }
   .transport button { font-size: 13px; padding: 0 7px; gap: 4px }
   .transport button svg { width: 16px }
+  .stage:has(#score:not([hidden])) { min-height: 280px }
+  #measure button { min-height: 37px }
+  #listen { padding: 0 8px; gap: 5px }
+  #track { flex: 0 0 27%; min-width: 86px; padding-left: 5px }
+  #volume { width: 17% }
   #frame { margin-left: 3px; font-size: 11px }
   .interaction { padding: 12px; gap: 9px }
   #voices { gap: 4px }
@@ -263,11 +312,17 @@ dialog p,details,.example,.choices { margin-top: 12px }
   nav button { width: 37px }
   .transport button { padding: 0 5px }
   #frame { font-size: 10px }
+  #listen span { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden }
+  #listen { width: 40px }
+  #measure button { min-height: 34px }
   #voices { grid-template-columns: repeat(4,1fr) }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important } }
 @media (forced-colors: active) {
   #source { color: CanvasText }
   #highlight { visibility: hidden }
+  #roll i { border: 1px solid GrayText }
+  #roll i.on { background: Highlight; forced-color-adjust: none }
+  #roll i.now { outline: solid 1px CanvasText }
   #source:focus-visible { outline: 2px solid CanvasText; outline-offset: -2px }
 }

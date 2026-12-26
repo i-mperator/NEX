@@ -42,8 +42,8 @@
     },
     "core/live.mjs": {
       "role": "runtime",
-      "sha256": "b4dc7aab89bf0b19199749153d83b4a5f4eaef38a34f3fd2937d9d90d2100011",
-      "size": 1146
+      "sha256": "093c694905ec4e25c0d8b577e10d599d484fb502d0fbf2c704ff243926baae61",
+      "size": 1196
     },
     "core/music.mjs": {
       "role": "runtime",
@@ -67,8 +67,8 @@
     },
     "core/raster.mjs": {
       "role": "runtime",
-      "sha256": "51ce2281f7516281c5aca261836c7cc56929c2331c2af3f9a3396ea346355915",
-      "size": 2650
+      "sha256": "d2ebbf4c28d98eae8db0013e6034a463645efb5b6a1b97c289cfe84a48e92981",
+      "size": 2704
     },
     "core/scalar.mjs": {
       "role": "runtime",
@@ -77,8 +77,13 @@
     },
     "core/score.mjs": {
       "role": "runtime",
-      "sha256": "d48999695300f39ba910e879323dca8d65520a85d7d8863d9ea552f604c02962",
-      "size": 756
+      "sha256": "550497c0432a9af427fcb065e026bef571562128e25b6ab14886e59e2eee7e76",
+      "size": 839
+    },
+    "core/sound.mjs": {
+      "role": "runtime",
+      "sha256": "5fc2da16985381414004273968422cdfd7f5595ce9dcb42b0e4ba783ad9ea46e",
+      "size": 4630
     },
     "core/surface.mjs": {
       "role": "runtime",

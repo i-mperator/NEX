@@ -6,7 +6,10 @@ import {N,W} from '../profiles/raster.mjs'
 // Count helper bodies at *each* call site, including both branches of an if.
 export function rasterTree(source) {
   if (source.length>6000) throw RangeError('Лимит профиля — 6000 символов')
-  const fs=parse(source)
+  return validateRaster(parse(source))
+}
+
+export function validateRaster(fs) {
   const costs=[]
   const reject=msg=>{throw new SyntaxError(msg)}
   function cost(n) {

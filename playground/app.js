@@ -2,6 +2,15 @@
 const strings={
   guide:['Guide','Справка'], open:['Open','Открыть'], export:['Export','Экспорт'],
   sample:['Program','Пример'], input:['Input','Ввод'], run:['Run','Запустить'], stop:['Stop','Стоп'],
+  music:['Music','Музыка'], track:['Track','Мелодия'], volume:['Volume','Громкость'], bar:['Bar','Такт'],
+  score:['Score','Партитура'], bars:['Go to bar','Перейти к такту'], roll:['Eight voices over sixteen steps','Восемь голосов на шестнадцати шагах'],
+  orbit:['Orbit','Орбита'], polar:['North','Север'], rain:['Rain','Ливень'],
+  scoreHint:['Choose a bar to see its 16 steps. Set the tempo in Input (60–180 BPM), then run again.',
+             'Выбери такт, чтобы увидеть его 16 шагов. Для смены темпа введи 60–180 и запусти снова.'],
+  soundHelp:['Music starts only on request. In a live scene, choose one of the three tracks to send its voice levels to your program. In a score, pick a bar to seek. Editing, switching drafts and running again stop playback.',
+             'Нажми «Музыка», чтобы включить звук. В сцене выбери мелодию, и программа получит уровни восьми голосов. В партитуре можно перейти к такту. При правке, смене примера и новом запуске музыка останавливается.'],
+  scoreFile:['Note masks and tempo for NEXUS OS','Ноты и темп для NEXUS OS'],
+  audioError:['Audio unavailable. Allow playback and try Music again.','Звук недоступен. Разреши воспроизведение и попробуй снова.'],
   source:['NEX source code','Исходный код NEX'], restore:['Restore','Вернуть'],
   preview:['Preview','Результат'], screen:['Program display','Экран программы'],
   pause:['Pause','Пауза'], resume:['Play','Пуск'], step:['Step','Шаг'], jump:['Go to error','К ошибке'],
@@ -20,8 +29,8 @@ const strings={
   shortcuts:['Ctrl/⌘ + Enter runs your draft. Focus a live screen for arrows, Space, Enter, R and keys 1–8. Step advances one frame. A paused scene also steps on input.',
              'Ctrl/⌘ + Enter запускает код. На экране сцены действуют стрелки, пробел, Enter, R и 1–8. «Шаг» показывает следующий кадр. На паузе ввод тоже делает один шаг.'],
   privacy:['Offline session','Автономный режим'],
-  local:['Drafts stay in this tab until it closes. Export your source before leaving. Execution uses a time-limited worker. This preview has no audio device, file system or peer process. Only run trusted programs on a native host.',
-         'Черновики живут в открытой вкладке. Сохрани код перед выходом. Время работы ограничено. В просмотре нет звука, файловой системы и второго процесса. Запускай на компьютере только проверенный код.'],
+  local:['Drafts stay in this tab until it closes. Export your source before leaving. Execution uses a time-limited worker. The preview has no file system or peer process. Only run trusted programs on a native host.',
+         'Черновики живут в открытой вкладке. Сохрани код перед выходом. Время работы ограничено. В просмотре нет файловой системы и второго процесса. Запускай на компьютере только проверенный код.'],
   compile:['Compiling…','Компиляция…'], waiting:['Waiting for input','Ожидание ввода'],
   stale:['Previous output','Прошлый запуск'], stopped:['Stopped. Run to restart.','Остановлено. Нажми «Запустить» для перезапуска.'],
   edited:['Draft changed. Run to update the result.','Код или ввод изменён. Нажми «Запустить», чтобы обновить результат.'],
@@ -54,7 +63,8 @@ const encoder=new TextEncoder()
 let ru=navigator.language.startsWith('ru')
 const tr=key=>strings[key][Number(ru)]
 const drafts=new Map()
-const defaults={garden:'0',root:'1764',lantern:'0b1111_0001',fib:'31'}
+const defaults={garden:'0',root:'1764',lantern:'0b1111_0001',fib:'31',
+  ...Object.fromEntries(songs.map(song=>[song.id,String(song.bpm)]))}
 let active='',draft
 function addDraft(id,name,text,arg='') {
   drafts.set(id,{name,original:text,source:text,initial:arg,input:arg,top:0,left:0,start:0,end:0})
@@ -130,6 +140,7 @@ let built=null,shown=null,paused=false,waiting=false,events=0,held=0,hasInput=fa
 const reduced=matchMedia('(prefers-reduced-motion: reduce)')
 const blobURL=URL.createObjectURL(new Blob([workerSource],{type:'text/javascript'}))
 const context=screenCanvas.getContext('2d',{alpha:false})
+const audio=musicPanel({get:$,tr,mixer,table,patterns:songPatterns,failed:()=>status('audioError','error')})
 let imageData
 const canPlay=()=>Boolean(worker && built?.mode==='live')
 function controls() {
@@ -141,6 +152,8 @@ function controls() {
   $('run').querySelector('span').textContent=runLabel
   $('mobileRun').setAttribute('aria-label',runLabel)
   $('controls').hidden=shown?.mode!=='live'
+  $('transport').hidden=shown?.mode==='score' || shown?.mode==='scalar'
+  $('inputLabel').textContent=shown?.mode==='score' ? 'BPM' : tr('input')
   for (const button of $('voices').children) button.disabled=!live
   $('png').disabled=!(built && shown?.picture)
   $('mode').toggleAttribute('data-stale',Boolean(shown && !built))
@@ -191,6 +204,7 @@ function dispose() {
   held=events=0
 }
 function fail(key,message='') {
+  audio.close()
   dispose()
   built=null
   controls()
@@ -204,7 +218,7 @@ function request(payload) {
 function next() {
   clearTimeout(timer)
   if (busy || !canPlay() || document.hidden) return
-  request({type:'frame',events,held})
+  request({type:'frame',events,held,music:audio.lights})
   hasInput=false
   events=0
 }
@@ -221,10 +235,12 @@ function receive(data) {
   busy=building=false
   if (data.error) return fail('worker',data.error)
   if (data.mode) {
-    built={bytes:data.bytes,c:data.c,mode:data.mode}
+    built={bytes:data.bytes,c:data.c,mode:data.mode,track:data.track}
     shown={mode:data.mode,width:data.width,height:data.height,frame:0,signature:data.signature,picture:false}
-    screenCanvas.hidden=data.mode==='scalar'
-    $('number').hidden=!screenCanvas.hidden
+    screenCanvas.hidden=data.mode==='scalar' || data.mode==='score'
+    $('number').hidden=data.mode!=='scalar'
+    $('score').hidden=data.mode!=='score'
+    audio.open(data.mode,draft.name,data.track)
     if (data.mode==='scalar') {
       $('call').textContent=data.signature.split('(')[0]+'('+input.value.trim()+')'
       $('value').textContent=String(data.value)
@@ -250,6 +266,7 @@ function receive(data) {
   schedule()
 }
 function runProgram() {
+  audio.close()
   dispose()
   built=null
   paused=reduced.matches
@@ -359,6 +376,7 @@ screenCanvas.onpointerleave=()=>{ $('coord').textContent='' }
 function editDraft() {
   draft.source=source.value
   draft.input=input.value
+  audio.close()
   dispose()
   built=null
   status('edited','draft')
@@ -377,6 +395,7 @@ source.onpaste=e=>{
 function selectDraft(id,reset=false) {
   if (draft) Object.assign(draft,{top:source.scrollTop,left:source.scrollLeft,
     start:source.selectionStart,end:source.selectionEnd})
+  audio.close()
   dispose()
   shown=built=null
   paused=false
@@ -390,7 +409,7 @@ function selectDraft(id,reset=false) {
   source.scrollTop=draft.top
   source.scrollLeft=draft.left
   highlight()
-  $('number').hidden=true
+  $('number').hidden=$('score').hidden=true
   screenCanvas.hidden=false
   context.clearRect(0,0,screenCanvas.width,screenCanvas.height)
   controls()
@@ -427,15 +446,18 @@ function stem() {
   return draft.name.replace(/\.nex$/i,'').replace(/[^\p{L}\d._-]/gu,'_').slice(0,80) || 'program'
 }
 $('export').onclick=()=>{
-  for (const button of document.querySelectorAll('[data-save]'))
+  for (const button of document.querySelectorAll('[data-save]')) {
+    button.hidden=button.dataset.save==='nxm' && !built?.track
     button.disabled=button.dataset.save!=='nex' && !built
+  }
   $('exportHint').textContent=tr(built?'exportOk':'exportFirst')
   $('save').showModal()
 }
 for (const button of document.querySelectorAll('[data-save]')) button.onclick=()=>{
   const ext=button.dataset.save
   if (ext!=='nex' && !built) return
-  const body=ext==='nex' ? draft.source : ext==='wasm' ? built.bytes : built.c
+  const body=ext==='nex' ? draft.source : ext==='wasm' ? built.bytes :
+    ext==='nxm' ? writeScore(built.track) : built.c
   const type=ext==='wasm' ? 'application/wasm' : 'text/plain;charset=utf-8'
   download(new Blob([body],{type}),stem()+'.'+ext)
   $('save').close()
@@ -460,6 +482,7 @@ function localize() {
   for (const node of document.querySelectorAll('[data-i]')) node.textContent=tr(node.dataset.i)
   for (const node of document.querySelectorAll('[data-label]')) node.setAttribute('aria-label',tr(node.dataset.label))
   for (const option of sample.options) if (Object.hasOwn(samples,option.value)) option.textContent=tr(option.value)
+  audio.localize()
   status(statusKey,statusKind,rawMessage)
   controls()
   if (draft) highlight()

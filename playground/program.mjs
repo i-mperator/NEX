@@ -1,8 +1,9 @@
 import {project,MODULE_BYTES} from '../core/project.mjs'
 import {parse} from '../core/frontend.mjs'
 import {emitC,emitWasm,detachedChannel} from '../core/emit.mjs'
-import {liveTree,liveInstance,DRAW_SIZE,STATE_SIZE,WIDTH,HEIGHT} from '../core/live.mjs'
-import {rasterTree} from '../core/raster.mjs'
+import {validateLive,liveInstance,DRAW_SIZE,STATE_SIZE,WIDTH,HEIGHT} from '../core/live.mjs'
+import {validateRaster} from '../core/raster.mjs'
+import {sampleScore} from '../core/score.mjs'
 import {W,H} from '../profiles/raster.mjs'
 import {parseScalar,callScalar} from '../core/scalar.mjs'
 
@@ -12,17 +13,27 @@ export function compileProgram(source,input,library) {
   if (!source.trim()) throw SyntaxError('Write a function or select an example.')
   if (new TextEncoder().encode(source).length>MODULE_BYTES) throw RangeError('Source exceeds 8192 UTF-8 bytes.')
   const unit=project(source,{name:'main.nex',library:true,resolve:name=>library.get(name)})
-  const parsed=parse(unit)
-  const entry=parsed.at(-1)
+  const tree=parse(unit)
+  const entry=tree.at(-1)
   const signature=entry.id+'('+entry.params.map(p=>p.type).join(', ')+') → '+entry.type
   const live=entry.id==='draw' || entry.id==='paint'
   const raster=entry.id==='pixel'
   const direct=entry.id==='draw'
-  const tree=live ? liveTree(unit) : raster ? rasterTree(unit) : parsed
+  if (live) validateLive(tree)
+  if (raster) {
+    if (unit.length>6000) throw RangeError('The raster profile allows up to 6000 characters.')
+    validateRaster(tree)
+  }
   const bufferSize=live ? direct ? DRAW_SIZE : STATE_SIZE : 0
   const bytes=emitWasm(tree,{bufferSize})
-  const module=new WebAssembly.Module(bytes)
   const output={bytes,c:emitC(tree),signature}
+  if (entry.id==='score') {
+    const bpm=parseScalar(input.trim() || '104','u32')
+    if (bpm<60 || bpm>180) throw RangeError('Expected 60–180 BPM')
+    const pattern=sampleScore(tree,bpm,bytes)
+    return {output:{...output,mode:'score',track:{bpm,pattern}}}
+  }
+  const module=new WebAssembly.Module(bytes)
   if (live) {
     const seed=parseScalar(input.trim() || '0','u32')
     const scene=liveInstance(module,direct,seed,{},detachedChannel)

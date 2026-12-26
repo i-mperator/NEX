@@ -7,6 +7,7 @@ Changes here describe work on the development branch. Version identifiers and re
 ### Added
 
 - [CLI checks and scalar calls](docs/cli.md), including JSON diagnostics and a supervised Wasm runner. The browser and CLI share argument validation.
+- A 16-bar score view, NXM export and opt-in Web Audio in the Playground. The player feeds eight voice levels to live programs using the same SDK mixer as NEXUS OS.
 - A [standalone browser playground](docs/playground.md) with a worker time limit, live and raster previews, scalar calls and source, WebAssembly, C11 and PNG exports.
 - [Star Garden](examples/garden.nex), an interactive scene where eight flowers respond to the eight voices in the NEXUS player.
 - Lazy conditional expressions, binary literals and digit separators across C11, WebAssembly and Linux raster programs. The SDK includes a bit-mask example shared with the guest compiler.

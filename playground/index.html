@@ -19,6 +19,7 @@
     <symbol id="pauseIcon" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke-width="4"/></symbol>
     <symbol id="stepIcon" viewBox="0 0 24 24"><path d="M5 5v14l11-7zM19 5v14"/></symbol>
     <symbol id="photo" viewBox="0 0 24 24"><path d="M2 7h5l2-3h6l2 3h5v13H2z"/><circle cx="12" cy="13" r="4"/></symbol>
+    <symbol id="noteIcon" viewBox="0 0 24 24"><path d="M9 17V5l12-2v12M9 9l12-2"/><ellipse cx="6" cy="17" rx="3" ry="2.5"/><ellipse cx="18" cy="15" rx="3" ry="2.5"/></symbol>
     <symbol id="close" viewBox="0 0 24 24"><path d="M5 5l14 14m0-14L5 19"/></symbol>
   </svg>
 
@@ -79,6 +80,11 @@
         </div>
         <div class="stage">
           <canvas width="160" height="96" id="screen" data-label="screen" aria-describedby="hint" tabindex="0"></canvas>
+          <div id="score" hidden>
+            <div class="score-title"><strong id="scoreName"></strong><span id="bar"></span></div>
+            <div id="roll" role="img" data-label="roll"></div>
+            <div id="measure" role="group" data-label="bars"></div>
+          </div>
           <div id="number" hidden>
             <div class="radial" aria-hidden="true"></div>
             <code id="call"></code>
@@ -86,11 +92,18 @@
             <code id="hex"></code>
           </div>
         </div>
-        <div class="transport">
+        <div class="transport" id="transport">
           <button id="pause" disabled><svg><use href="#pauseIcon"/></svg><span></span></button>
           <button id="step" disabled><svg><use href="#stepIcon"/></svg><span data-i="step"></span></button>
           <span id="frame"></span>
           <button id="png" disabled><svg><use href="#photo"/></svg>PNG</button>
+        </div>
+        <div class="deck" id="deck" hidden>
+          <button id="listen" aria-pressed="false"><svg><use href="#noteIcon"/></svg><span data-i="music"></span></button>
+          <select id="track" data-label="track"></select>
+          <span id="speed"></span>
+          <input id="volume" type="range" min="0" max="100" step="1" value="40" data-label="volume">
+          <output id="percent" for="volume">40%</output>
         </div>
         <div class="interaction">
           <div id="controls" hidden>
@@ -123,6 +136,8 @@
     <p data-i="limits"></p>
     <h3 data-i="keyboard"></h3>
     <p data-i="shortcuts"></p>
+    <h3 data-i="music"></h3>
+    <p data-i="soundHelp"></p>
     <h3 data-i="privacy"></h3>
     <p data-i="local"></p>
     <details><summary>Apache License 2.0</summary><pre class="license">LICENSE_TEXT</pre></details>
@@ -133,6 +148,7 @@
       <button data-close data-label="close"><svg><use href="#close"/></svg></button>
     </div>
     <button data-save="nex"><strong>NEX</strong><span data-i="draft"></span><code>.nex</code></button>
+    <button data-save="nxm" hidden><strong>NXM</strong><span data-i="scoreFile"></span><code>.nxm</code></button>
     <button data-save="wasm"><strong>WebAssembly</strong><span data-i="module"></span><code>.wasm</code></button>
     <button data-save="c"><strong>C11</strong><span data-i="generated"></span><code>.c</code></button>
     <p id="exportHint"></p>
