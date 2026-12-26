@@ -1,4 +1,4 @@
-import {MAX_IMPORTS,MODULE_BYTES,validModuleName} from './names.mjs'
+import {MAX_IMPORTS,MODULE_BYTES,localSourceName} from './names.mjs'
 
 // A bounded, flat ZIP for Home. Only the files the resolver actually read
 // can be exported. The OS supplies its own @ modules from ROM.
@@ -11,8 +11,7 @@ export function sourceArchive(project,entry) {
 
   const names=new Set(),encoder=new TextEncoder()
   const entries=files.map(({name,text})=>{
-    if (!validModuleName(name,true)) throw SyntaxError('expected a simple .nex file name')
-    const key=name.toLowerCase()
+    const key=localSourceName(name).toLowerCase()
     if (names.has(key)) throw SyntaxError('duplicate file name: '+name)
     names.add(key)
     const data=encoder.encode(text)

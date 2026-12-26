@@ -1,7 +1,7 @@
 import {basename,dirname,join} from 'node:path'
 import {fileURLToPath} from 'node:url'
 import {openSync,closeSync,constants,fstatSync,readFileSync,readSync} from 'node:fs'
-import {project,MODULE_BYTES} from '../core/project.mjs'
+import {project,MODULE_BYTES,localSourceName} from '../core/project.mjs'
 
 const libraries=fileURLToPath(new URL('../nexlib/',import.meta.url))
 // A dependency name is one component. Open it without following a final
@@ -27,10 +27,11 @@ function moduleText(path) {
 }
 
 export function readProject(path,{library=false,bounded=false}={}) {
+  const name=bounded ? localSourceName(basename(path)) : basename(path)
   const text=bounded ? moduleText(path) : readFileSync(path,'utf8')
   if (text==null) throw Error('expected a regular UTF-8 source file')
   return project(text,{
-    name:basename(path),library,
+    name,library,
     resolve:file=>moduleText(file.startsWith('@')?join(libraries,file.slice(1)):join(dirname(path),file))
   })
 }

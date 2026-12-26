@@ -12,8 +12,8 @@
     },
     "core/archive.mjs": {
       "role": "runtime",
-      "sha256": "651992821970e02772acdf5d896cb04985189911bb54b1015d4bbccac91cfd25",
-      "size": 2484
+      "sha256": "1b23f6ab217bb1c695d880408436927c7848f80026257a0030ed2709b4ff5a61",
+      "size": 2410
     },
     "core/card.mjs": {
       "role": "runtime",
@@ -62,8 +62,8 @@
     },
     "core/names.mjs": {
       "role": "runtime",
-      "sha256": "51622d420485993de7d4f6940f4d62aed8b6550d1ca098c0190d3e9793a47127",
-      "size": 320
+      "sha256": "07b5d9b7b2a3f5a5adbf2ab3c8950a507c51302fb9225a099b5ff3a3beeaa7de",
+      "size": 466
     },
     "core/pair-worker.mjs": {
       "role": "runtime",
@@ -287,8 +287,8 @@
     },
     "tools/project.mjs": {
       "role": "tool",
-      "sha256": "1a362ae2a7d5ecad13b2152f0c8c7bd1b7a70b8f0844527a7aafa5cd26888662",
-      "size": 1491
+      "sha256": "1516674b733acda77adc2419536ecabfbd74cf44c02a02d9baf0deda9327b638",
+      "size": 1564
     },
     "tools/run.mjs": {
       "role": "tool",

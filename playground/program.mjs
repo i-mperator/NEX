@@ -1,4 +1,4 @@
-import {project,MODULE_BYTES} from '../core/project.mjs'
+import {project,MODULE_BYTES,localSourceName} from '../core/project.mjs'
 import {parse} from '../core/frontend.mjs'
 import {sourceArchive} from '../core/archive.mjs'
 import {emitC,emitWasm,detachedChannel} from '../core/emit.mjs'
@@ -13,8 +13,9 @@ import {parseScalar,callScalar} from '../core/scalar.mjs'
 export function compileProgram(source,input,library,group) {
   if (!source.trim()) throw SyntaxError('Write a function or select an example.')
   if (new TextEncoder().encode(source).length>MODULE_BYTES) throw RangeError('Source exceeds 8192 UTF-8 bytes.')
+  const name=group ? localSourceName(group.name) : 'main.nex'
   const local=new Map(group?.modules)
-  const unit=project(source,{name:group?.name ?? 'main.nex',library:!group,
+  const unit=project(source,{name,library:!group,
     resolve:name=>name.startsWith('@') ? library.get(name) : local.get(name)})
   const tree=parse(unit)
   const entry=tree.at(-1)

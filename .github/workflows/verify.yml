@@ -58,8 +58,10 @@ jobs:
         run: make -j1 check-sdk
       - name: Build sample programs
         run: make -j1 all
-      - name: Run compiler, documentation and isolated SDK tests
-        run: make -j1 test
+      - name: Run compiler and documentation tests
+        run: make -j1 test-host
+      - name: Verify the isolated SDK and source archive
+        run: make -j1 test-sdk
       - name: Test the offline playground in Chromium
         if: matrix.node == 24
         run: |
